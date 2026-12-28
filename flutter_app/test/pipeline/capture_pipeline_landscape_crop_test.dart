@@ -168,8 +168,7 @@ void main() {
       expect(crop.top, closeTo(166.67, 0.01));
     });
 
-    test('9:16 ratio flips to 16:9 and keeps 1920x1080 after landscape rotate',
-        () {
+    test('9:16 ratio flips to 16:9 landscape geometry after rotate', () {
       final pipeline =
           CapturePipeline(camera: CameraDefinition.fromJson(_makeCameraJson()));
 
@@ -179,18 +178,14 @@ void main() {
         'ratio_9_16',
         preferLandscapeOutput: true,
       );
-      final scale = CapturePipeline.kMaxDimMid / crop.width;
-      final outputWidth = (crop.width * scale).round();
-      final outputHeight = (crop.height * scale).round();
 
+      // 产品已统一为原生分辨率直出，不再按 1920/4096 档位降采样。
       expect(crop.width, 4000);
       expect(crop.height, 2250);
-      expect(outputWidth, 1920);
-      expect(outputHeight, 1080);
+      expect(crop.width, greaterThan(crop.height));
     });
 
-    test('low quality landscape export stays near 1920 long edge after rotate',
-        () {
+    test('low quality export no longer downscales landscape output', () {
       final pipeline =
           CapturePipeline(camera: CameraDefinition.fromJson(_makeCameraJson()));
 
@@ -200,17 +195,13 @@ void main() {
         'ratio_2_3',
         preferLandscapeOutput: true,
       );
-      final scale = CapturePipeline.kMaxDimLow / crop.width;
-      final rotatedWidth = (crop.width * scale).round();
-      final rotatedHeight = (crop.height * scale).round();
 
-      expect(rotatedWidth, 1920);
-      expect(rotatedHeight, 1280);
+      expect(CapturePipeline.kMaxDimLow, 12000);
+      expect(CapturePipeline.kMaxDimLow, greaterThanOrEqualTo(crop.width));
+      expect(crop.width, greaterThan(crop.height));
     });
 
-    test(
-        'medium quality landscape export stays near 1920 long edge after rotate',
-        () {
+    test('medium quality export no longer downscales landscape output', () {
       final pipeline =
           CapturePipeline(camera: CameraDefinition.fromJson(_makeCameraJson()));
 
@@ -220,16 +211,13 @@ void main() {
         'ratio_2_3',
         preferLandscapeOutput: true,
       );
-      final scale = CapturePipeline.kMaxDimMid / crop.width;
-      final rotatedWidth = (crop.width * scale).round();
-      final rotatedHeight = (crop.height * scale).round();
 
-      expect(rotatedWidth, 1920);
-      expect(rotatedHeight, 1280);
+      expect(CapturePipeline.kMaxDimMid, CapturePipeline.kMaxDimLow);
+      expect(CapturePipeline.kMaxDimMid, greaterThanOrEqualTo(crop.width));
+      expect(crop.width, greaterThan(crop.height));
     });
 
-    test('high quality landscape export stays near 4096 long edge after rotate',
-        () {
+    test('high quality export keeps the native resolution ceiling', () {
       final pipeline =
           CapturePipeline(camera: CameraDefinition.fromJson(_makeCameraJson()));
 
@@ -239,12 +227,10 @@ void main() {
         'ratio_2_3',
         preferLandscapeOutput: true,
       );
-      final scale = CapturePipeline.kMaxDimHigh / crop.width;
-      final rotatedWidth = (crop.width * scale).round();
-      final rotatedHeight = (crop.height * scale).round();
 
-      expect(rotatedWidth, 4096);
-      expect(rotatedHeight, 2731);
+      expect(CapturePipeline.kMaxDimHigh, CapturePipeline.kMaxDimMid);
+      expect(CapturePipeline.kMaxDimHigh, greaterThanOrEqualTo(crop.width));
+      expect(crop.width, greaterThan(crop.height));
     });
 
     test(

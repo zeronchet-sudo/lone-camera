@@ -478,6 +478,12 @@ void main() {
         (call) async {
           calls.add(call);
           switch (call.method) {
+            case 'syncCameraState':
+              final args = (call.arguments as Map?) ?? const {};
+              return {
+                'appliedVersion': (args['version'] as int?) ?? 0,
+                'rendererReady': true,
+              };
             case 'syncRuntimeState':
               final args = (call.arguments as Map?) ?? const {};
               return {

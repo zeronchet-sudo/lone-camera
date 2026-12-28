@@ -26,8 +26,11 @@ void main() {
     // Use pump instead of pumpAndSettle to avoid timeout from async operations
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
-    expect(find.text('您已是 Pro 会员'), findsOneWidget);
-    expect(find.text('解锁 10+ 款复古相机'), findsNothing);
+    expect(
+      find.text('当前已开通 PRO 会员，全部相机与功能均可使用。'),
+      findsOneWidget,
+    );
+    expect(find.text('恢复购买'), findsOneWidget);
   });
 
   testWidgets('SubscriptionScreen shows features when user is free',
@@ -45,8 +48,9 @@ void main() {
     );
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
-    expect(find.text('解锁全部相机与功能'), findsOneWidget);
-    expect(find.text('解锁 10+ 款复古相机'), findsOneWidget);
+    expect(find.text('UNLOCK ALL CAMERAS'), findsOneWidget);
+    expect(find.textContaining('解锁全部复古相机'), findsOneWidget);
+    expect(find.text('解锁全部胶片 / CCD / 拍立得虚拟相机'), findsOneWidget);
     expect(find.text('恢复购买'), findsOneWidget);
   });
 }
