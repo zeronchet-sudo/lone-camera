@@ -1,0 +1,646 @@
+{
+  "id": "cpm35",
+  "name": "CPM35",
+  "category": "film",
+  "mode": "photo",
+  "supportsPhoto": true,
+  "supportsVideo": false,
+  "focalLengthLabel": "35mm",
+  "sensor": {
+    "type": "film_scan",
+    "dynamicRange": 10.8,
+    "baseNoise": 0.08,
+    "colorDepth": 12
+  },
+  "defaultLook": {
+    "baseLut": "assets/lut/cameras/cpm35_kodak_gold_warm.cube",
+    "baseLutDaylight": "assets/lut/cameras/cpm35_kodak_warm_clean.cube",
+    "baseLutIndoor": "assets/lut/cameras/cpm35_kodak_portrait.cube",
+    "baseLutNight": "assets/lut/cameras/cpm35_kodak_colorplus.cube",
+    "lutStrength": 0.78,
+    "exposure": 0.0,
+    "contrast": 1.1,
+    "saturation": 0.97,
+    "vibrance": -2.0,
+    "temperature": 14,
+    "tint": 1.0,
+    "highlights": -18.0,
+    "shadows": -8.0,
+    "whites": -12.0,
+    "blacks": -18.0,
+    "clarity": 10.0,
+    "colorBiasR": 0.032,
+    "colorBiasG": 0.01,
+    "colorBiasB": -0.022,
+    "distortion": 0.01,
+    "chromaticAberration": 0.075,
+    "flare": 0.0,
+    "vignette": 0.09,
+    "sharpen": 0.03,
+    "sharpness": 0.94,
+    "grain": 0.96,
+    "grainSize": 1.25,
+    "luminanceNoise": 0.02,
+    "chromaNoise": 0.01,
+    "bloom": 0.003,
+    "halation": 0.006,
+    "highlightRolloff": 0.18,
+    "developmentSoftness": 0.005,
+    "chemicalIrregularity": 0.032,
+    "centerGain": 0.018,
+    "edgeFalloff": 0.055,
+    "exposureVariation": 0.02,
+    "cornerWarmShift": 0.024,
+    "topBottomBias": 0.016,
+    "leftRightBias": -0.02,
+    "highlightWarmAmount": 0.0015,
+    "skinHueProtect": true,
+    "skinSatProtect": 0.95,
+    "skinLumaSoften": 0.025,
+    "skinRedLimit": 1.05,
+    "toneCurveStrength": 1.0,
+    "toneMapToe": 0.18,
+    "toneMapShoulder": 0.34,
+    "toneMapStrength": 0.4,
+    "midGrayDensity": 0.09,
+    "highlightRolloffPivot": 0.64,
+    "grainAmount": 0.14,
+    "vignetteAmount": 0.0,
+    "paperTexture": 0.0,
+    "noiseAmount": 0.018,
+    "irregUvScale": 2.5,
+    "irregFreq1": 1.0,
+    "irregFreq2": 1.7,
+    "irregWeight1": 0.6,
+    "irregWeight2": 0.4,
+    "paperUvScale1": 8.0,
+    "paperUvScale2": 32.0,
+    "paperWeight1": 0.7,
+    "paperWeight2": 0.3,
+    "fadeAmount": 0.014,
+    "shadowTintR": 0.02,
+    "shadowTintG": 0.018,
+    "shadowTintB": 0.012,
+    "highlightTintR": 0.034,
+    "highlightTintG": 0.014,
+    "highlightTintB": -0.004,
+    "splitToneBalance": 0.46,
+    "lightLeakAmount": 0.02,
+    "dustAmount": 0.05,
+    "scratchAmount": 0.018,
+    "bloomResponse": 0.16,
+    "halationResponse": 0.2,
+    "fadeResponse": 0.26,
+    "highlightRolloffResponse": 0.42,
+    "sceneShadowResponse": 0.62,
+    "sceneHighlightResponse": 0.6,
+    "sceneWhitesResponse": 0.62,
+    "toneCurveResponse": 0.86,
+    "grainLumaBias": 0.62,
+    "grainColorVariation": 0.05,
+    "highlightRolloffSoftKnee": 0.34,
+    "grainRoughness": 0.5
+  },
+  "modules": {
+    "filters": [
+      {
+        "id": "cpm35_standard",
+        "name": "标准",
+        "nameEn": "Standard",
+        "lut": "assets/lut/cameras/cpm35_kodak_warm_clean.cube",
+        "contrast": 1.01,
+        "saturation": 1.0,
+        "grain": "light",
+        "grainSize": 1.1,
+        "vignette": 0.06,
+        "sharpness": 0.94,
+        "halation": 0.012,
+        "thumbnail": "assets/thumbnails/films/film_gold200.jpg",
+        "highlightRolloff": 0.18,
+        "noiseAmount": 0.018
+      },
+      {
+        "id": "cpm35_warm",
+        "name": "暖调",
+        "nameEn": "Warm",
+        "lut": "assets/lut/cameras/cpm35_kodak_warm_clean.cube",
+        "contrast": 0.99,
+        "saturation": 1.02,
+        "grain": "light",
+        "grainSize": 1.18,
+        "vignette": 0.07,
+        "sharpness": 0.9,
+        "halation": 0.018,
+        "thumbnail": "assets/thumbnails/films/kodak_portra_400.jpg",
+        "highlightRolloff": 0.2,
+        "noiseAmount": 0.02
+      },
+      {
+        "id": "cpm35_fade",
+        "name": "褪色",
+        "nameEn": "Fade",
+        "lut": "assets/lut/cameras/cpm35_kodak_warm_clean.cube",
+        "contrast": 0.95,
+        "saturation": 0.9,
+        "grain": "medium",
+        "grainSize": 1.45,
+        "vignette": 0.08,
+        "sharpness": 0.84,
+        "halation": 0.012,
+        "thumbnail": "assets/thumbnails/films/film_scan.jpg",
+        "highlightRolloff": 0.22,
+        "noiseAmount": 0.024
+      }
+    ],
+    "lenses": [
+      {
+        "id": "std",
+        "name": "标准",
+        "nameEn": "Standard",
+        "zoomFactor": 1.0,
+        "distortion": 0.01,
+        "vignette": 0.08,
+        "chromaticAberration": 0.15,
+        "edgeBlur": 0.0,
+        "exposure": 0.0,
+        "contrast": 0.0,
+        "saturation": 0.0,
+        "highlightCompression": 0.0,
+        "bloom": 0.002,
+        "flare": 0.0,
+        "softFocus": 0.001,
+        "refraction": 0.0,
+        "iconPath": "assets/lenses/lens_std.png"
+      },
+      {
+        "id": "nd",
+        "name": "ND滤镜",
+        "nameEn": "ND",
+        "zoomFactor": 1.0,
+        "distortion": 0.0,
+        "vignette": 0.09,
+        "chromaticAberration": 0.0,
+        "edgeBlur": 0.0,
+        "exposure": -0.65,
+        "contrast": -0.08,
+        "saturation": -0.05,
+        "highlightCompression": 0.35,
+        "bloom": 0.0,
+        "flare": 0.0,
+        "softFocus": 0.0,
+        "refraction": 0.0,
+        "iconPath": "assets/lenses/lens_nd.png"
+      },
+      {
+        "id": "wide",
+        "name": "广角",
+        "nameEn": "Wide",
+        "zoomFactor": 0.7,
+        "distortion": 0.08,
+        "vignette": 0.13,
+        "chromaticAberration": 0.18,
+        "edgeBlur": 0.02,
+        "exposure": 0.02,
+        "contrast": -0.04,
+        "saturation": 0.05,
+        "highlightCompression": 0.0,
+        "bloom": 0.004,
+        "flare": 0.01,
+        "softFocus": 0.002,
+        "refraction": 0.0,
+        "iconPath": "assets/lenses/lens_wide.png"
+      },
+      {
+        "id": "portrait",
+        "name": "人像",
+        "nameEn": "Portrait",
+        "zoomFactor": 1.5,
+        "distortion": 0.0,
+        "vignette": 0.09,
+        "chromaticAberration": 0.045,
+        "edgeBlur": 0.06,
+        "exposure": 0.03,
+        "contrast": -0.05,
+        "saturation": 0.035,
+        "highlightCompression": 0.0,
+        "bloom": 0.004,
+        "flare": 0.0,
+        "softFocus": 0.012,
+        "refraction": 0.0,
+        "iconPath": "assets/lenses/lens_tele.png"
+      }
+    ],
+    "ratios": [
+      {
+        "id": "ratio_1_1",
+        "label": "1:1",
+        "supportsFrame": true,
+        "width": 1,
+        "height": 1
+      },
+      {
+        "id": "ratio_2_3",
+        "label": "2:3",
+        "supportsFrame": false,
+        "width": 2,
+        "height": 3
+      },
+      {
+        "id": "ratio_3_4",
+        "label": "3:4",
+        "supportsFrame": true,
+        "width": 3,
+        "height": 4
+      }
+    ],
+    "frames": [
+      {
+        "id": "instant_default",
+        "name": "冷白",
+        "nameEn": "Default",
+        "ratioAssets": {
+          "ratio_1_1": "assets/frames/polaroid_default_1x1.png",
+          "ratio_3_4": "assets/frames/polaroid_default_3x4.png"
+        },
+        "backgroundColor": "#F5F6FA",
+        "cornerRadius": 0,
+        "innerShadow": true,
+        "inset": {
+          "top": 151,
+          "right": 137,
+          "bottom": 344,
+          "left": 134
+        },
+        "ratioInsets": {
+          "ratio_1_1": {
+            "top": 159,
+            "right": 139,
+            "bottom": 340,
+            "left": 137
+          },
+          "ratio_3_4": {
+            "top": 151,
+            "right": 137,
+            "bottom": 344,
+            "left": 134
+          }
+        },
+        "supportedRatios": [
+          "ratio_1_1",
+          "ratio_3_4"
+        ],
+        "thumbnail": "assets/thumbnails/frames/instant_default.jpg",
+        "lightLeak": 0.2,
+        "shake": 0.15,
+        "outerPadding": 0,
+        "outerBackgroundColor": "#F5F6FA",
+        "supportsBackground": true
+      },
+      {
+        "id": "instant_blue",
+        "name": "冰蓝",
+        "nameEn": "Ice Blue",
+        "ratioAssets": {
+          "ratio_1_1": "assets/frames/polaroid_blue_1x1.png",
+          "ratio_3_4": "assets/frames/polaroid_blue_3x4.png"
+        },
+        "backgroundColor": "#E8F4FD",
+        "cornerRadius": 0,
+        "innerShadow": true,
+        "inset": {
+          "top": 151,
+          "right": 137,
+          "bottom": 344,
+          "left": 134
+        },
+        "ratioInsets": {
+          "ratio_1_1": {
+            "top": 159,
+            "right": 139,
+            "bottom": 340,
+            "left": 137
+          },
+          "ratio_3_4": {
+            "top": 151,
+            "right": 137,
+            "bottom": 344,
+            "left": 134
+          }
+        },
+        "supportedRatios": [
+          "ratio_1_1",
+          "ratio_3_4"
+        ],
+        "thumbnail": "assets/thumbnails/frames/instant_blue.jpg",
+        "lightLeak": 0.2,
+        "shake": 0.15,
+        "outerPadding": 0,
+        "outerBackgroundColor": "#E8F4FD",
+        "supportsBackground": true
+      },
+      {
+        "id": "instant_green",
+        "name": "抹茶",
+        "nameEn": "Matcha",
+        "ratioAssets": {
+          "ratio_1_1": "assets/frames/polaroid_green_1x1.png",
+          "ratio_3_4": "assets/frames/polaroid_green_3x4.png"
+        },
+        "backgroundColor": "#E8F5E9",
+        "cornerRadius": 0,
+        "innerShadow": true,
+        "inset": {
+          "top": 151,
+          "right": 137,
+          "bottom": 344,
+          "left": 134
+        },
+        "ratioInsets": {
+          "ratio_1_1": {
+            "top": 159,
+            "right": 139,
+            "bottom": 340,
+            "left": 137
+          },
+          "ratio_3_4": {
+            "top": 151,
+            "right": 137,
+            "bottom": 344,
+            "left": 134
+          }
+        },
+        "supportedRatios": [
+          "ratio_1_1",
+          "ratio_3_4"
+        ],
+        "thumbnail": "assets/thumbnails/frames/instant_green.jpg",
+        "lightLeak": 0.2,
+        "shake": 0.15,
+        "outerPadding": 0,
+        "outerBackgroundColor": "#E8F5E9",
+        "supportsBackground": true
+      },
+      {
+        "id": "instant_orange",
+        "name": "橙意",
+        "nameEn": "Tangerine",
+        "ratioAssets": {
+          "ratio_1_1": "assets/frames/polaroid_orange_1x1.png",
+          "ratio_3_4": "assets/frames/polaroid_orange_3x4.png"
+        },
+        "backgroundColor": "#FFF3E0",
+        "cornerRadius": 0,
+        "innerShadow": true,
+        "inset": {
+          "top": 151,
+          "right": 137,
+          "bottom": 344,
+          "left": 134
+        },
+        "ratioInsets": {
+          "ratio_1_1": {
+            "top": 159,
+            "right": 139,
+            "bottom": 340,
+            "left": 137
+          },
+          "ratio_3_4": {
+            "top": 151,
+            "right": 137,
+            "bottom": 344,
+            "left": 134
+          }
+        },
+        "supportedRatios": [
+          "ratio_1_1",
+          "ratio_3_4"
+        ],
+        "thumbnail": "assets/thumbnails/frames/instant_orange.jpg",
+        "lightLeak": 0.2,
+        "shake": 0.15,
+        "outerPadding": 0,
+        "outerBackgroundColor": "#FFF3E0",
+        "supportsBackground": true
+      },
+      {
+        "id": "instant_pink",
+        "name": "樱粉",
+        "nameEn": "Blossom",
+        "ratioAssets": {
+          "ratio_1_1": "assets/frames/polaroid_pink_1x1.png",
+          "ratio_3_4": "assets/frames/polaroid_pink_3x4.png"
+        },
+        "backgroundColor": "#FCE4EC",
+        "cornerRadius": 0,
+        "innerShadow": true,
+        "inset": {
+          "top": 151,
+          "right": 137,
+          "bottom": 344,
+          "left": 134
+        },
+        "ratioInsets": {
+          "ratio_1_1": {
+            "top": 159,
+            "right": 139,
+            "bottom": 340,
+            "left": 137
+          },
+          "ratio_3_4": {
+            "top": 151,
+            "right": 137,
+            "bottom": 344,
+            "left": 134
+          }
+        },
+        "supportedRatios": [
+          "ratio_1_1",
+          "ratio_3_4"
+        ],
+        "thumbnail": "assets/thumbnails/frames/instant_pink.jpg",
+        "lightLeak": 0.2,
+        "shake": 0.15,
+        "outerPadding": 0,
+        "outerBackgroundColor": "#FCE4EC",
+        "supportsBackground": true
+      },
+      {
+        "id": "instant_rose",
+        "name": "玫瑰",
+        "nameEn": "Rose",
+        "ratioAssets": {
+          "ratio_1_1": "assets/frames/polaroid_rose_1x1.png",
+          "ratio_3_4": "assets/frames/polaroid_rose_3x4.png"
+        },
+        "backgroundColor": "#F8E8EC",
+        "cornerRadius": 0,
+        "innerShadow": true,
+        "inset": {
+          "top": 151,
+          "right": 137,
+          "bottom": 344,
+          "left": 134
+        },
+        "ratioInsets": {
+          "ratio_1_1": {
+            "top": 159,
+            "right": 139,
+            "bottom": 340,
+            "left": 137
+          },
+          "ratio_3_4": {
+            "top": 151,
+            "right": 137,
+            "bottom": 344,
+            "left": 134
+          }
+        },
+        "supportedRatios": [
+          "ratio_1_1",
+          "ratio_3_4"
+        ],
+        "thumbnail": "assets/thumbnails/frames/instant_rose.jpg",
+        "lightLeak": 0.2,
+        "shake": 0.15,
+        "outerPadding": 0,
+        "outerBackgroundColor": "#F8E8EC",
+        "supportsBackground": true
+      }
+    ],
+    "watermarks": {
+      "presets": [
+        {
+          "id": "date_orange",
+          "name": "橙色日期",
+          "color": "#FF8A3D",
+          "position": "bottom_right",
+          "fontSize": 18,
+          "fontFamily": "DigitalMono"
+        },
+        {
+          "id": "date_white",
+          "name": "橙色日期",
+          "color": "#FF8A3D",
+          "position": "bottom_right",
+          "fontSize": 18,
+          "fontFamily": "DigitalMono"
+        },
+        {
+          "id": "none",
+          "name": "无水印"
+        }
+      ],
+      "editor": {
+        "allowColorChange": true,
+        "allowPositionChange": true,
+        "allowSizeChange": true,
+        "allowOrientationChange": true
+      }
+    },
+    "extras": []
+  },
+  "defaultSelection": {
+    "filterId": "cpm35_standard",
+    "lensId": "std",
+    "ratioId": "ratio_2_3",
+    "frameId": null,
+    "watermarkPresetId": "none",
+    "extraId": null
+  },
+  "uiCapabilities": {
+    "enableFilter": true,
+    "enableLens": true,
+    "enableRatio": true,
+    "enableFrame": false,
+    "enableWatermark": true,
+    "enableExtra": false,
+    "enableFilmRoll": true
+  },
+  "previewCapabilities": {
+    "allowSmallViewport": true,
+    "allowGridOverlay": true,
+    "allowZoom": true,
+    "allowImportImage": false,
+    "allowTimer": true,
+    "allowFlash": true
+  },
+  "previewPolicy": {
+    "enableLut": true,
+    "enableTemperature": true,
+    "enableContrast": true,
+    "enableSaturation": true,
+    "enableVignette": true,
+    "enableLightLensEffect": true,
+    "enableGrain": true,
+    "enableBloom": true,
+    "enableChromaticAberration": true,
+    "enableFrameComposite": false,
+    "enableWatermarkComposite": true,
+    "enableHalation": true
+  },
+  "exportPolicy": {
+    "jpegQuality": 0.92,
+    "applyRatioCrop": true,
+    "applyFrameOnExport": false,
+    "applyWatermarkOnExport": true,
+    "preserveMetadata": true
+  },
+  "videoConfig": {
+    "enabled": false,
+    "fpsOptions": [
+      24,
+      30
+    ],
+    "resolutionOptions": [
+      "HD"
+    ],
+    "defaultFps": 24,
+    "defaultResolution": "HD",
+    "supportsAudio": false,
+    "videoBitrate": 8000000
+  },
+  "assets": {
+    "thumbnail": "assets/thumbnails/cameras/cpm35_icon.jpg",
+    "icon": "assets/thumbnails/cameras/cpm35_icon.jpg"
+  },
+  "meta": {
+    "version": "1.0",
+    "premium": false,
+    "sortOrder": 12,
+    "tags": [
+      "film",
+      "35mm",
+      "compact",
+      "pointandshoot",
+      "kodak",
+      "gold",
+      "colorplus",
+      "warm",
+      "vintage",
+      "everyday"
+    ]
+  },
+  "filters": [
+    {
+      "id": "cpm35_gold_warm",
+      "name": "Gold Warm",
+      "lut": "assets/lut/cameras/cpm35_kodak_gold_warm.cube",
+      "description": "Kodak Gold 200 标准暖调",
+      "thumbnail": "assets/thumbnails/films/film_gold200.jpg"
+    },
+    {
+      "id": "cpm35_colorplus",
+      "name": "ColorPlus",
+      "lut": "assets/lut/cameras/cpm35_kodak_colorplus.cube",
+      "description": "Kodak ColorPlus 200，颜色更克制",
+      "thumbnail": "assets/thumbnails/films/kodak_portra_400.jpg"
+    },
+    {
+      "id": "cpm35_portrait",
+      "name": "Portrait",
+      "lut": "assets/lut/cameras/cpm35_kodak_portrait.cube",
+      "description": "人像优化，肤色更橙暖",
+      "thumbnail": "assets/thumbnails/films/film_scan.jpg"
+    }
+  ]
+}

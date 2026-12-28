@@ -1,0 +1,364 @@
+{
+  "id": "grd_r",
+  "name": "GRD R",
+  "category": "digital",
+  "mode": "photo",
+  "supportsPhoto": true,
+  "supportsVideo": false,
+  "focalLengthLabel": "28mm",
+  "sensor": {
+    "type": "cmos",
+    "dynamicRange": 11,
+    "baseNoise": 0.15,
+    "colorDepth": 12
+  },
+  "defaultLook": {
+    "baseLut": "assets/lut/cameras/grd_r.cube",
+    "lutStrength": 0.75,
+    "toneCurveStrength": 1.0,
+    "toneMapToe": 0.12,
+    "toneMapShoulder": 0.17,
+    "toneMapStrength": 0.12,
+    "midGrayDensity": 0.0,
+    "highlightRolloffPivot": 0.68,
+    "exposure": -0.03,
+    "contrast": 1.08,
+    "saturation": 0.78,
+    "temperature": -4,
+    "tint": 0,
+    "highlights": -30,
+    "shadows": -6,
+    "whites": 2,
+    "blacks": -10,
+    "clarity": 18,
+    "dehaze": 3.0,
+    "sharpness": 1.26,
+    "colorBiasR": -0.012,
+    "colorBiasG": -0.004,
+    "colorBiasB": -0.004,
+    "grain": 0.74,
+    "grainSize": 0.9,
+    "highlightRolloff": 0.08,
+    "bloom": 0.0,
+    "halation": 0.0,
+    "vignette": 0.14,
+    "chromaticAberration": 0.04,
+    "distortion": 0.0,
+    "sharpen": 0.16,
+    "centerGain": 0.005,
+    "edgeFalloff": 0.05,
+    "exposureVariation": 0.018,
+    "cornerWarmShift": -0.012,
+    "developmentSoftness": 0.0,
+    "chemicalIrregularity": 0.0,
+    "skinHueProtect": true,
+    "skinSatProtect": 0.95,
+    "skinLumaSoften": 0.01,
+    "skinRedLimit": 1.03,
+    "toneCurvePoints": [
+      [
+        0,
+        0
+      ],
+      [
+        16,
+        8
+      ],
+      [
+        32,
+        20
+      ],
+      [
+        64,
+        40
+      ],
+      [
+        96,
+        78
+      ],
+      [
+        128,
+        128
+      ],
+      [
+        160,
+        176
+      ],
+      [
+        192,
+        214
+      ],
+      [
+        224,
+        244
+      ],
+      [
+        255,
+        255
+      ]
+    ],
+    "luminanceNoise": 0.02,
+    "chromaNoise": 0.0,
+    "flare": 0.0,
+    "vibrance": 0.0,
+    "tintShift": -2,
+    "grainAmount": 0.11,
+    "vignetteAmount": 0.0,
+    "paperTexture": 0.0,
+    "noiseAmount": 0.014,
+    "irregUvScale": 2.5,
+    "irregFreq1": 1.0,
+    "irregFreq2": 1.7,
+    "irregWeight1": 0.6,
+    "irregWeight2": 0.4,
+    "paperUvScale1": 8.0,
+    "paperUvScale2": 32.0,
+    "paperWeight1": 0.7,
+    "paperWeight2": 0.3,
+    "fadeAmount": 0.004,
+    "shadowTintR": 0.0,
+    "shadowTintG": 0.006,
+    "shadowTintB": 0.016,
+    "highlightTintR": 0.005,
+    "highlightTintG": 0.008,
+    "highlightTintB": 0.006,
+    "splitToneBalance": 0.5,
+    "lightLeakAmount": 0.0,
+    "dustAmount": 0.005,
+    "scratchAmount": 0.0,
+    "bloomResponse": 0.1,
+    "halationResponse": 0.0,
+    "fadeResponse": 0.0,
+    "highlightRolloffResponse": 0.2,
+    "sceneShadowResponse": 0.2,
+    "sceneHighlightResponse": 0.24,
+    "sceneWhitesResponse": 0.26,
+    "toneCurveResponse": 0.95,
+    "grainLumaBias": 0.48,
+    "grainColorVariation": 0.0,
+    "highlightRolloffSoftKnee": 0.16,
+    "grainRoughness": 0.3
+  },
+  "modules": {
+    "filters": [],
+    "lenses": [
+      {
+        "id": "std",
+        "name": "标准",
+        "nameEn": "Standard",
+        "zoomFactor": 1.0,
+        "distortion": 0.0,
+        "vignette": 0.02,
+        "chromaticAberration": 0.0,
+        "edgeBlur": 0.0,
+        "exposure": 0.0,
+        "contrast": 0.0,
+        "saturation": 0.0,
+        "highlightCompression": 0.0,
+        "bloom": 0.0,
+        "flare": 0.0,
+        "softFocus": 0.0,
+        "refraction": 0.0,
+        "iconPath": "assets/lenses/lens_std.png"
+      },
+      {
+        "id": "nd",
+        "name": "ND滤镜",
+        "nameEn": "ND",
+        "zoomFactor": 1.0,
+        "distortion": 0.0,
+        "vignette": 0.03,
+        "chromaticAberration": 0.0,
+        "edgeBlur": 0.0,
+        "exposure": -0.65,
+        "contrast": -0.08,
+        "saturation": -0.05,
+        "highlightCompression": 0.35,
+        "bloom": 0.0,
+        "flare": 0.0,
+        "softFocus": 0.0,
+        "refraction": 0.0,
+        "iconPath": "assets/lenses/lens_nd.png"
+      },
+      {
+        "id": "wide",
+        "name": "广角",
+        "nameEn": "Wide",
+        "zoomFactor": 0.8,
+        "distortion": 0.08,
+        "vignette": 0.1,
+        "chromaticAberration": 0.035,
+        "edgeBlur": 0.02,
+        "exposure": 0.015,
+        "contrast": -0.03,
+        "saturation": 0.04,
+        "highlightCompression": 0.0,
+        "bloom": 0.003,
+        "flare": 0.0,
+        "softFocus": 0.002,
+        "refraction": 0.0,
+        "iconPath": "assets/lenses/lens_wide.png"
+      },
+      {
+        "id": "tele",
+        "name": "长焦",
+        "nameEn": "Tele",
+        "zoomFactor": 2.0,
+        "distortion": -0.015,
+        "vignette": 0.06,
+        "chromaticAberration": 0.01,
+        "edgeBlur": 0.012,
+        "exposure": -0.02,
+        "contrast": 0.06,
+        "saturation": -0.015,
+        "highlightCompression": 0.0,
+        "bloom": 0.0,
+        "flare": 0.0,
+        "softFocus": 0.0,
+        "refraction": 0.0,
+        "iconPath": "assets/lenses/lens_tele.png"
+      }
+    ],
+    "ratios": [
+      {
+        "id": "ratio_1_1",
+        "label": "1:1",
+        "supportsFrame": true,
+        "width": 1,
+        "height": 1
+      },
+      {
+        "id": "ratio_2_3",
+        "label": "2:3",
+        "supportsFrame": false,
+        "width": 2,
+        "height": 3
+      },
+      {
+        "id": "ratio_3_4",
+        "label": "3:4",
+        "supportsFrame": true,
+        "width": 3,
+        "height": 4
+      },
+      {
+        "id": "ratio_9_16",
+        "label": "9:16",
+        "supportsFrame": false,
+        "width": 9,
+        "height": 16
+      }
+    ],
+    "frames": [],
+    "watermarks": {
+      "presets": [
+        {
+          "id": "date_orange",
+          "name": "橙色日期",
+          "color": "#FF8A3D",
+          "position": "bottom_right",
+          "fontSize": 18,
+          "fontFamily": "DigitalMono"
+        },
+        {
+          "id": "date_white",
+          "name": "橙色日期",
+          "color": "#FF8A3D",
+          "position": "bottom_right",
+          "fontSize": 18,
+          "fontFamily": "DigitalMono"
+        },
+        {
+          "id": "none",
+          "name": "无水印"
+        }
+      ],
+      "editor": {
+        "allowColorChange": true,
+        "allowPositionChange": true,
+        "allowSizeChange": true,
+        "allowOrientationChange": true
+      }
+    },
+    "extras": []
+  },
+  "defaultSelection": {
+    "filterId": null,
+    "lensId": "wide",
+    "ratioId": "ratio_3_4",
+    "frameId": null,
+    "watermarkPresetId": "none",
+    "extraId": null
+  },
+  "uiCapabilities": {
+    "enableFilter": false,
+    "enableLens": true,
+    "enableRatio": true,
+    "enableFrame": true,
+    "enableWatermark": true,
+    "enableExtra": false,
+    "enableFilmRoll": false
+  },
+  "previewCapabilities": {
+    "allowSmallViewport": true,
+    "allowGridOverlay": true,
+    "allowZoom": true,
+    "allowImportImage": true,
+    "allowTimer": true,
+    "allowFlash": true
+  },
+  "previewPolicy": {
+    "enableLut": true,
+    "enableTemperature": true,
+    "enableContrast": true,
+    "enableSaturation": true,
+    "enableVignette": true,
+    "enableLightLensEffect": true,
+    "enableGrain": true,
+    "enableBloom": false,
+    "enableChromaticAberration": true,
+    "enableFrameComposite": false,
+    "enableWatermarkComposite": true
+  },
+  "exportPolicy": {
+    "jpegQuality": 0.92,
+    "applyRatioCrop": true,
+    "applyFrameOnExport": true,
+    "applyWatermarkOnExport": true,
+    "preserveMetadata": true
+  },
+  "videoConfig": {
+    "enabled": false,
+    "fpsOptions": [
+      24,
+      30,
+      60
+    ],
+    "resolutionOptions": [
+      "SD",
+      "HD",
+      "4K"
+    ],
+    "defaultFps": 30,
+    "defaultResolution": "HD",
+    "supportsAudio": true,
+    "videoBitrate": 12000000
+  },
+  "assets": {
+    "thumbnail": "assets/thumbnails/cameras/grd_r.jpg",
+    "icon": "assets/thumbnails/cameras/grd_r_icon.jpg"
+  },
+  "meta": {
+    "version": "v2.0",
+    "premium": false,
+    "sortOrder": 0,
+    "tags": [
+      "street",
+      "digital",
+      "ricoh",
+      "28mm",
+      "high-contrast",
+      "cold"
+    ]
+  }
+}
