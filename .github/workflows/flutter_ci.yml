@@ -82,6 +82,8 @@ jobs:
     name: iOS Build Check (No Sign)
     runs-on: macos-latest
     needs: test
+    # macOS runner 容量不足时（排队 15 分钟未分配）不要拖红整个 Flutter CI
+    continue-on-error: true
 
     steps:
       - name: Checkout repository
