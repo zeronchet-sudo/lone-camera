@@ -1182,6 +1182,10 @@ void main() {
                 } else {
                     Log.w(TAG, "LUT not found: $baseLutPath, skipping LUT pass")
                 }
+                // 重新确保 GL_TEXTURE0 绑定的是原图 inputTex，绝不被 LUT 顶替
+                GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
+                GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, inputTex)
+                GLES30.glUniform1i(uInputTexture, 0)
             }
             // 绑定 VBO 并绘制全屏四边形形
             GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, vbo)
@@ -1333,6 +1337,10 @@ void main() {
                     GLES30.glUniform1i(uLutTexture, 1)
                     GLES30.glUniform1f(uLutEnabled, 1.0f)
                 }
+                // 重新确保 GL_TEXTURE0 绑定的是原图 inputTex，绝不被 LUT 顶替
+                GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
+                GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, inputTex)
+                GLES30.glUniform1i(uInputTexture, 0)
             }
             GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, vbo)
             val posLoc = GLES30.glGetAttribLocation(program, "aPosition")
@@ -1867,19 +1875,30 @@ void main() {
                 Log.e(TAG, "LUT data count mismatch: ${dataValues.size / 3} vs $expectedCount")
                 return 0
             }
-            // 将 3D LUT 转换为 2D 纹理（宽 = N*N，高 = N）
-            val texW = lutSize * lutSize
-            val texH = lutSize
+            // .cube 顺序: src = ((b * N + g) * N + r) * 3 (R-fastest, G, B)
+            // Shader 采样: u = (b * N + r + 0.5) / (N * N), v = (g + 0.5) / N
+            // 因此 2D 纹理必须重排为: dst = (g * N * N + b * N + r) * 4
+            val n = lutSize
+            val texW = n * n
+            val texH = n
             val rgba = ByteArray(texW * texH * 4)
-            for (i in 0 until (lutSize * lutSize * lutSize)) {
-                rgba[i * 4 + 0] = (dataValues[i * 3 + 0].coerceIn(0f, 1f) * 255f + 0.5f).toInt().toByte()
-                rgba[i * 4 + 1] = (dataValues[i * 3 + 1].coerceIn(0f, 1f) * 255f + 0.5f).toInt().toByte()
-                rgba[i * 4 + 2] = (dataValues[i * 3 + 2].coerceIn(0f, 1f) * 255f + 0.5f).toInt().toByte()
-                rgba[i * 4 + 3] = 255.toByte()
+            for (b in 0 until n) {
+                for (g in 0 until n) {
+                    for (r in 0 until n) {
+                        val src = ((b * n + g) * n + r) * 3
+                        val dst = (g * texW + b * n + r) * 4
+                        rgba[dst + 0] = (dataValues[src + 0].coerceIn(0f, 1f) * 255f + 0.5f).toInt().toByte()
+                        rgba[dst + 1] = (dataValues[src + 1].coerceIn(0f, 1f) * 255f + 0.5f).toInt().toByte()
+                        rgba[dst + 2] = (dataValues[src + 2].coerceIn(0f, 1f) * 255f + 0.5f).toInt().toByte()
+                        rgba[dst + 3] = 255.toByte()
+                    }
+                }
             }
             val texArr = IntArray(1)
             GLES30.glGenTextures(1, texArr, 0)
             val tex = texArr[0]
+            // 显式切到 GL_TEXTURE1 上传 LUT，严禁覆盖 GL_TEXTURE0 上的原图 inputTex
+            GLES30.glActiveTexture(GLES30.GL_TEXTURE1)
             GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, tex)
             GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_LINEAR)
             GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MAG_FILTER, GLES30.GL_LINEAR)

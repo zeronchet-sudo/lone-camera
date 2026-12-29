@@ -1767,18 +1767,31 @@ void main() {
                     data.add(parts[2].toFloatOrNull() ?: continue)
                 }
             }
-            // 将 3D LUT 平铺为 2D 纹理（N*N × N，B-fastest 排列）
+            // .cube 顺序: src = ((b * N + g) * N + r) * 3 (R-fastest, G, B)
+            // Shader 采样: u = (b * N + r + 0.5) / (N * N), v = (g + 0.5) / N
+            // 因此 2D 纹理必须重排为: dst = (g * N * N + b * N + r) * 4
             val n = lutSize
-            val pixels = ByteBuffer.allocateDirect(n * n * n * 4).order(ByteOrder.nativeOrder())
-            for (i in 0 until n * n * n) {
-                val r = (data.getOrElse(i * 3) { 0f } * 255f + 0.5f).toInt().coerceIn(0, 255)
-                val g = (data.getOrElse(i * 3 + 1) { 0f } * 255f + 0.5f).toInt().coerceIn(0, 255)
-                val b = (data.getOrElse(i * 3 + 2) { 0f } * 255f + 0.5f).toInt().coerceIn(0, 255)
-                pixels.put(r.toByte()); pixels.put(g.toByte()); pixels.put(b.toByte()); pixels.put(255.toByte())
+            val texW = n * n
+            val rgba = ByteArray(texW * n * 4)
+            for (b in 0 until n) {
+                for (g in 0 until n) {
+                    for (r in 0 until n) {
+                        val src = ((b * n + g) * n + r) * 3
+                        val dst = (g * texW + b * n + r) * 4
+                        rgba[dst + 0] = (data.getOrElse(src + 0) { 0f } * 255f + 0.5f).toInt().coerceIn(0, 255).toByte()
+                        rgba[dst + 1] = (data.getOrElse(src + 1) { 0f } * 255f + 0.5f).toInt().coerceIn(0, 255).toByte()
+                        rgba[dst + 2] = (data.getOrElse(src + 2) { 0f } * 255f + 0.5f).toInt().coerceIn(0, 255).toByte()
+                        rgba[dst + 3] = 255.toByte()
+                    }
+                }
             }
+            val pixels = ByteBuffer.allocateDirect(rgba.size).order(ByteOrder.nativeOrder())
+            pixels.put(rgba)
             pixels.rewind()
             val texIds = IntArray(1)
             GLES30.glGenTextures(1, texIds, 0)
+            // 显式切到 GL_TEXTURE2 上传 LUT，避免影响 GL_TEXTURE0
+            GLES30.glActiveTexture(GLES30.GL_TEXTURE2)
             GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, texIds[0])
             GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_LINEAR)
             GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MAG_FILTER, GLES30.GL_LINEAR)
