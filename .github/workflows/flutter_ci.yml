@@ -5,6 +5,8 @@ on:
     branches: [ "main" ]
   pull_request:
     branches: [ "main" ]
+  # iOS 构建检查依赖 macOS runner，容量不足会长时间排队；仅在手动触发时运行
+  workflow_dispatch:
 
 jobs:
   test:
@@ -82,8 +84,8 @@ jobs:
     name: iOS Build Check (No Sign)
     runs-on: macos-latest
     needs: test
-    # macOS runner 容量不足时（排队 15 分钟未分配）不要拖红整个 Flutter CI
-    continue-on-error: true
+    # 仅在手动触发 workflow_dispatch 时运行，避免 macOS runner 排队失败拖红 push CI
+    if: github.event_name == 'workflow_dispatch'
 
     steps:
       - name: Checkout repository
