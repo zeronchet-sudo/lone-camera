@@ -1888,7 +1888,7 @@ class CameraPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAwa
         )
         extender.setCaptureRequestOption(
             CaptureRequest.NOISE_REDUCTION_MODE,
-            CaptureRequest.NOISE_REDUCTION_MODE_HIGH_QUALITY
+            CaptureRequest.NOISE_REDUCTION_MODE_MINIMAL
         )
     }
 

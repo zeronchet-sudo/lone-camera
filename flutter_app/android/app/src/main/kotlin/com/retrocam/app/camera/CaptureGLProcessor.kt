@@ -79,6 +79,7 @@ uniform float uShadows;
 uniform float uWhites;
 uniform float uBlacks;
 uniform float uClarity;
+uniform float uSharpen;
 uniform float uVibrance;
 
 // ── RGB 通道偏移 ──────────────────────────────────────────────────────
@@ -301,6 +302,24 @@ vec3 applyHighlightsShadows(vec3 c, float highlights, float shadows) {
 // ── Pass 5: 对比度 ────────────────────────────────────────────────────
 vec3 applyContrast(vec3 c, float contrast) {
     return clamp((c - 0.5) * contrast + 0.5, 0.0, 1.0);
+}
+
+// ── Pass 1b: Unsharp Mask 锐化（对齐 CameraGLRenderer.kt 预览管线）───────
+vec3 applySharpen(vec3 center, vec2 uv, float amount) {
+    if (amount <= 0.001) return center;
+    vec3 blur =
+        texture(uInputTexture, uv + vec2(-uTexelSize.x, -uTexelSize.y)).rgb * 1.0 +
+        texture(uInputTexture, uv + vec2( 0.0,          -uTexelSize.y)).rgb * 2.0 +
+        texture(uInputTexture, uv + vec2( uTexelSize.x, -uTexelSize.y)).rgb * 1.0 +
+        texture(uInputTexture, uv + vec2(-uTexelSize.x,  0.0         )).rgb * 2.0 +
+        texture(uInputTexture, uv).rgb                                       * 4.0 +
+        texture(uInputTexture, uv + vec2( uTexelSize.x,  0.0         )).rgb * 2.0 +
+        texture(uInputTexture, uv + vec2(-uTexelSize.x,  uTexelSize.y)).rgb * 1.0 +
+        texture(uInputTexture, uv + vec2( 0.0,           uTexelSize.y)).rgb * 2.0 +
+        texture(uInputTexture, uv + vec2( uTexelSize.x,  uTexelSize.y)).rgb * 1.0;
+    blur /= 16.0;
+    float strength = amount * 2.0;
+    return clamp(center + strength * (texture(uInputTexture, uv).rgb - blur), 0.0, 1.0);
 }
 
 // ── Pass 6: Clarity ───────────────────────────────────────────────────
@@ -778,8 +797,9 @@ void main() {
         uv = clamp(barrelDistortUV(uv, uLensDistortion, uAspectRatio), vec2(0.0), vec2(1.0));
     }
 
-    // Pass 1: 色差
+    // Pass 1: 色差 + 锐化（与预览管线保持一致）
     vec3 color = applyChromaticAberration(uInputTexture, uv, uChromaticAberration);
+    color = applySharpen(color, uv, uSharpen);
 
     // Pass 1.5: 曝光补偿（在色温之前应用，模拟相机 EV 补偿）
     if (uExposureOffset != 0.0) {
@@ -930,6 +950,7 @@ void main() {
     private var uWhites = -1
     private var uBlacks = -1
     private var uClarity = -1
+    private var uSharpen = -1
     private var uVibrance = -1
     private var uColorBiasR = -1
     private var uColorBiasG = -1
@@ -1478,6 +1499,7 @@ void main() {
         uWhites = loc("uWhites")
         uBlacks = loc("uBlacks")
         uClarity = loc("uClarity")
+        uSharpen = loc("uSharpen")
         uVibrance = loc("uVibrance")
         uColorBiasR = loc("uColorBiasR")
         uColorBiasG = loc("uColorBiasG")
@@ -1576,6 +1598,7 @@ void main() {
         GLES30.glUniform1f(uWhites, f("whites"))
         GLES30.glUniform1f(uBlacks, f("blacks"))
         GLES30.glUniform1f(uClarity, f("clarity"))
+        GLES30.glUniform1f(uSharpen, f("sharpen"))
         GLES30.glUniform1f(uVibrance, f("vibrance"))
         GLES30.glUniform1f(uColorBiasR, f("colorBiasR"))
         GLES30.glUniform1f(uColorBiasG, f("colorBiasG"))

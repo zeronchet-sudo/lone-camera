@@ -812,11 +812,13 @@ class _LoneCameraScreenState extends ConsumerState<LoneCameraScreen>
                 children: [
                   const LoneWordmark(height: 17),
                   const Spacer(),
-                  _TopActionText(
-                    label: _ratioLabel(st.activeRatioId, category),
-                    onTap: () => _showRatioPicker(st, category),
-                  ),
-                  const SizedBox(width: 16),
+                  if (category != 'instant') ...[
+                    _TopActionText(
+                      label: _ratioLabel(st.activeRatioId, category),
+                      onTap: () => _showRatioPicker(st, category),
+                    ),
+                    const SizedBox(width: 16),
+                  ],
                   _TopActionText(
                     label: '水印',
                     icon: Icons.subtitles_outlined,
