@@ -1631,7 +1631,12 @@ void main() {
     // #1 LUT 纹理加载（在 GL 线程中调用）
     private fun loadLutTextureGL(context: Context, assetPath: String): Int {
         return try {
-            val inputStream = context.assets.open(assetPath.removePrefix("assets/"))
+            // Flutter 把 assets/ 打进 APK 的 flutter_assets/ 下，直接 open("lut/...") 会 FileNotFound
+            val normalized = assetPath.removePrefix("/").removePrefix("flutter_assets/")
+            val inputStream = listOf("flutter_assets/$normalized", normalized.removePrefix("assets/"))
+                .firstNotNullOfOrNull { candidate ->
+                    runCatching { context.assets.open(candidate) }.getOrNull()
+                } ?: throw java.io.FileNotFoundException("LUT asset not found: $assetPath")
             val lines = inputStream.bufferedReader().readLines()
             inputStream.close()
             var lutSize = 33

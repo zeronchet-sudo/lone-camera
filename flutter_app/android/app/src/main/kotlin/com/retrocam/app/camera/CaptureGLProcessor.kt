@@ -1761,7 +1761,12 @@ void main() {
      */
     private fun loadLutTexture(assetPath: String, context: android.content.Context): Int {
         return try {
-            val inputStream = context.assets.open(assetPath.removePrefix("assets/"))
+            // Flutter 资源位于 APK 的 flutter_assets/ 下，兼容旧的 assets/ 相对路径
+            val normalized = assetPath.removePrefix("/").removePrefix("flutter_assets/")
+            val inputStream = listOf("flutter_assets/$normalized", normalized.removePrefix("assets/"))
+                .firstNotNullOfOrNull { candidate ->
+                    runCatching { context.assets.open(candidate) }.getOrNull()
+                } ?: throw java.io.FileNotFoundException("LUT asset not found: $assetPath")
             val content = inputStream.bufferedReader().readText()
             inputStream.close()
             var lutSize = 33
