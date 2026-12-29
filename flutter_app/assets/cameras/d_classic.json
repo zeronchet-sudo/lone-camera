@@ -92,7 +92,11 @@
     "grainColorVariation": 0.02,
     "highlightRolloffSoftKnee": 0.36,
     "grainRoughness": 0.3,
-    "exposure": -0.05
+    "exposure": -0.05,
+    "denoiseChroma": 0.3,
+    "denoiseLuma": 0.07,
+    "denoiseEdgeProtect": 0.8,
+    "denoiseShadow": 0.5
   },
   "modules": {
     "filters": [],

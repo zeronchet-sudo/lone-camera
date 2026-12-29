@@ -986,6 +986,10 @@ class PreviewRenderParams {
         'halationAmount': effectiveHalation,
         'sharpen': effectiveSharpen,
         'flashIntensity': defaultLook.flashIntensity,
+        'denoiseChroma': defaultLook.denoiseChroma,
+        'denoiseLuma': defaultLook.denoiseLuma,
+        'denoiseEdgeProtect': defaultLook.denoiseEdgeProtect,
+        'denoiseShadow': defaultLook.denoiseShadow,
         'sharpness': effectiveSharpness,
         'dehaze': effectiveDehaze,
         'highlightWarmAmount': highlightWarmAmount,
@@ -1083,6 +1087,11 @@ class PreviewRenderParams {
       'colorBiasG': effectiveColorBiasG,
       'colorBiasB': effectiveColorBiasB,
       'highlightRolloff': highlightRolloff,
+      'flashIntensity': defaultLook.flashIntensity,
+      'denoiseChroma': defaultLook.denoiseChroma,
+      'denoiseLuma': defaultLook.denoiseLuma,
+      'denoiseEdgeProtect': defaultLook.denoiseEdgeProtect,
+      'denoiseShadow': defaultLook.denoiseShadow,
       'grain': effectiveGrainPattern,
       'grainAmount': switch (mode) {
         PreviewPerformanceMode.lightweight =>
@@ -1094,7 +1103,6 @@ class PreviewRenderParams {
       'grainLumaBias': effectiveGrainLumaBias,
       'grainColorVariation': effectiveGrainColorVariation,
       'beautyStrength': previewBeauty,
-      'flashIntensity': defaultLook.flashIntensity,
     };
 
     if (previewBeauty > 0.0) {

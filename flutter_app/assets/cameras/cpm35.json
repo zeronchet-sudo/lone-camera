@@ -41,7 +41,7 @@
     "grain": 0.96,
     "grainSize": 1.25,
     "luminanceNoise": 0.02,
-    "chromaNoise": 0.01,
+    "chromaNoise": 0.0,
     "bloom": 0.003,
     "halation": 0.006,
     "highlightRolloff": 0.18,
@@ -97,7 +97,7 @@
     "sceneWhitesResponse": 0.62,
     "toneCurveResponse": 0.86,
     "grainLumaBias": 0.62,
-    "grainColorVariation": 0.05,
+    "grainColorVariation": 0.0,
     "highlightRolloffSoftKnee": 0.34,
     "grainRoughness": 0.5
   },

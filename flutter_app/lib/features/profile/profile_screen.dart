@@ -1,20 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/theme.dart';
-import '../../models/camera_registry.dart';
 import '../../router/app_router.dart';
-import '../camera/camera_manager_screen.dart';
 import '../../widgets/lone_wordmark.dart';
 
 /// lone「我的」页面
-/// 极简列表布局：品牌标识、相机管理、基础设置、隐私政策与用户协议
+/// 极简列表布局：品牌标识、基础设置、隐私政策与用户协议
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final totalCameras = kAllCameras.length;
-
     return Scaffold(
       backgroundColor: AppTheme.backgroundColor,
       appBar: AppBar(
@@ -38,9 +34,9 @@ class ProfileScreen extends StatelessWidget {
               children: [
                 const LoneWordmark(height: 24),
                 const SizedBox(height: 8),
-                Text(
-                  '胶片 · CCD · 拍立得  |  共 $totalCameras 台相机',
-                  style: const TextStyle(
+                const Text(
+                  '胶片 · CCD · 拍立得 · 尼康云创',
+                  style: TextStyle(
                     color: AppTheme.warmGray,
                     fontSize: 12,
                     letterSpacing: 0.4,
@@ -48,21 +44,6 @@ class ProfileScreen extends StatelessWidget {
                 ),
               ],
             ),
-          ),
-
-          const SizedBox(height: 28),
-          const _SectionLabel('相机'),
-          const SizedBox(height: 8),
-          _ProfileRow(
-            title: '相机管理',
-            trailingText: '$totalCameras 台',
-            onTap: () {
-              Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => const CameraManagerScreen(),
-                ),
-              );
-            },
           ),
 
           const SizedBox(height: 28),

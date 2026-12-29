@@ -56,7 +56,7 @@
     "vignetteAmount": 0.0,
     "noiseAmount": 0.004,
     "luminanceNoise": 0.005,
-    "chromaNoise": 0.001,
+    "chromaNoise": 0.0,
     "toneCurveStrength": 0.86,
     "toneMapToe": 0.09,
     "toneMapShoulder": 0.34,
@@ -94,9 +94,13 @@
     "toneCurveResponse": 0.86,
     "sharpen": 0.3,
     "grainLumaBias": 0.52,
-    "grainColorVariation": 0.014,
+    "grainColorVariation": 0.0,
     "highlightRolloffSoftKnee": 0.44,
-    "grainRoughness": 0.33
+    "grainRoughness": 0.33,
+    "denoiseChroma": 0.3,
+    "denoiseLuma": 0.07,
+    "denoiseEdgeProtect": 0.8,
+    "denoiseShadow": 0.5
   },
   "modules": {
     "filters": [],

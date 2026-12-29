@@ -97,6 +97,10 @@ uniform float uGrainAmount;
 uniform float uGrainPatternStrength;
 uniform float uSharpen;
 uniform float uFlashIntensity;
+uniform float uDenoiseChroma;
+uniform float uDenoiseLuma;
+uniform float uDenoiseEdgeProtect;
+uniform float uDenoiseShadow;
 uniform float uTime;
 uniform vec2  uTexelSize;   // 1/width, 1/height
 uniform float uFisheyeMode; // 1.0=启用鱼眼投影, 0.0=普通模式
@@ -164,11 +168,23 @@ uniform mat3  uDeviceCcm;
 
 // ── 工具函数 ──────────────────────────────────────────────────────────────────
 // #1 LUT 采样（2D 纹理模拟 3D LUT，B-fastest 排列）
-vec3 previewSampleLUT(vec3 color, sampler2D lut, float lutSize) {
-    float bIdx = floor(color.b * (lutSize - 1.0) + 0.5);
-    float u = (bIdx * lutSize + color.r * (lutSize - 1.0) + 0.5) / (lutSize * lutSize);
-    float v = (color.g * (lutSize - 1.0) + 0.5) / lutSize;
-    return texture(lut, vec2(u, v)).rgb;
+vec3 previewSampleLUT(vec3 color, sampler2D lut, float lutN) {
+    float scale  = (lutN - 1.0) / lutN;
+    float offset = 0.5 / lutN;
+    vec3 lutCoord = clamp(color, 0.0, 1.0) * scale + offset;
+    float bSlice = lutCoord.b * (lutN - 1.0);
+    float bLow   = floor(bSlice);
+    float bHigh  = min(bLow + 1.0, lutN - 1.0);
+    float bFrac  = bSlice - bLow;
+    float texW   = lutN * lutN;
+    float texH   = lutN;
+    vec2 uvLow  = vec2((bLow  * lutN + lutCoord.r * (lutN - 1.0) + 0.5) / texW,
+                       (lutCoord.g * (lutN - 1.0) + 0.5) / texH);
+    vec2 uvHigh = vec2((bHigh * lutN + lutCoord.r * (lutN - 1.0) + 0.5) / texW,
+                       (lutCoord.g * (lutN - 1.0) + 0.5) / texH);
+    vec3 colLow  = texture(lut, uvLow).rgb;
+    vec3 colHigh = texture(lut, uvHigh).rgb;
+    return mix(colLow, colHigh, bFrac);
 }
 // 高光柔和滚落
 float applyHighlightRolloffScalar(float x, float amount, float pivot, float knee) {
@@ -211,7 +227,7 @@ vec3 applyContrast(vec3 c, float contrast) {
 
 vec3 applySaturation(vec3 c, float sat) {
     float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
-    return mix(vec3(lum), c, sat);
+    return clamp(mix(vec3(lum), c, sat), 0.0, 1.0);
 }
 
 vec3 applyTemperature(vec3 c, float shift) {
@@ -236,6 +252,50 @@ vec3 linearToSrgbP(vec3 c) {
 }
 
 // ── 可控早期数码直闪模拟（对齐 CaptureGLProcessor.kt）──────────────
+// ── 亮度引导 YCoCg 5 点交叉双边降噪（对齐 CaptureGLProcessor.kt）──────────
+vec3 rgbToYCoCgP(vec3 c) {
+    float y  =  0.25 * c.r + 0.50 * c.g + 0.25 * c.b;
+    float co =  0.50 * c.r - 0.50 * c.b;
+    float cg = -0.25 * c.r + 0.50 * c.g - 0.25 * c.b;
+    return vec3(y, co, cg);
+}
+vec3 yCoCgToRgbP(vec3 c) {
+    float y = c.x, co = c.y, cg = c.z;
+    return vec3(y + co - cg, y + cg, y - co - cg);
+}
+vec3 applyYCoCgDenoiseP(vec3 centerRgb, vec2 uv, float chromaStr, float lumaStr, float edgeProtectStr, float shadowStr) {
+    if (chromaStr <= 0.001 && lumaStr <= 0.001) return centerRgb;
+    vec3 center = rgbToYCoCgP(centerRgb);
+    vec3 sum = center;
+    float weightSum = 1.0;
+    float maxGrad = 0.0;
+    vec2 offs[4];
+    offs[0] = vec2(-1.0,  0.0);
+    offs[1] = vec2( 1.0,  0.0);
+    offs[2] = vec2( 0.0, -1.0);
+    offs[3] = vec2( 0.0,  1.0);
+    for (int i = 0; i < 4; i++) {
+        vec3 sYcc = rgbToYCoCgP(texture(uInputTexture, uv + offs[i] * uTexelSize).rgb);
+        float dy = sYcc.x - center.x;
+        maxGrad = max(maxGrad, abs(dy));
+        float w = 0.6 * exp(-(dy * dy) / 0.0018);
+        sum += sYcc * w;
+        weightSum += w;
+    }
+    vec3 filtered = sum / weightSum;
+    float flatMask = 1.0 - smoothstep(0.025, 0.10, maxGrad);
+    float shadowMask = 1.0 - smoothstep(0.08, 0.55, center.x);
+    float edgeMask = mix(1.0, flatMask, clamp(edgeProtectStr, 0.0, 1.0));
+    float cBlend = clamp(chromaStr * edgeMask * mix(1.0, shadowMask, clamp(shadowStr, 0.0, 1.0)), 0.0, 0.8);
+    float lBlend = clamp(lumaStr * edgeMask, 0.0, 0.2);
+    vec3 outYcc = vec3(
+        mix(center.x, filtered.x, lBlend),
+        mix(center.y, filtered.y, cBlend),
+        mix(center.z, filtered.z, cBlend)
+    );
+    return clamp(yCoCgToRgbP(outYcc), 0.0, 1.0);
+}
+
 vec3 applyDirectFlashP(vec3 c, vec2 uv, float intensity) {
     if (intensity <= 0.001) return c;
     vec2 d = (uv - 0.5) * vec2(1.0, 1.15);
@@ -566,8 +626,10 @@ void main() {
         uv = clamp(barrelDistortUV(uv, uLensDistortion, uAspectRatio), vec2(0.0), vec2(1.0));
     }
 
-    // Pass 0: 锐化 (Unsharp Mask)
-    vec3 color = applySharpen(uv, uSharpen);
+    // Pass 0: 独立 YCoCg 双边降噪 → 锐化 (Unsharp Mask)
+    vec3 rawColor = texture(uInputTexture, uv).rgb;
+    vec3 denoisedColor = applyYCoCgDenoiseP(rawColor, uv, uDenoiseChroma, uDenoiseLuma, uDenoiseEdgeProtect, uDenoiseShadow);
+    vec3 color = (uSharpen > 0.0) ? clamp(denoisedColor + (applySharpen(uv, uSharpen) - rawColor), 0.0, 1.0) : denoisedColor;
 
     // Pass 1: 色差 (Chromatic Aberration)
     if (uChromaticAberration > 0.0) {
@@ -592,7 +654,13 @@ void main() {
     color = applyTemperature(color, uTemperatureShift);
     color = applyTint(color, uTintShift);
 
-    // Pass 3: 饱和度 + Vibrance + 通道偏移（对齐 CaptureGLProcessor.kt 顺序）
+    // Pass 3: LUT 色彩映射（对齐 CaptureGLProcessor.kt Pass 3，在影调与对比度之前执行）
+    if (uLutEnabled > 0.5) {
+        vec3 lutColor = previewSampleLUT(clamp(color, 0.0, 1.0), uLutTexture, uLutSize);
+        color = mix(color, lutColor, uLutStrength);
+    }
+
+    // Pass 4: 饱和度 + Vibrance + 通道偏移（对齐 CaptureGLProcessor.kt 顺序）
     color = applySaturation(color, uSaturation);
     color = applyVibrance(color, uVibrance);
     color = applyColorBias(color, uColorBiasR, uColorBiasG, uColorBiasB);
@@ -710,11 +778,6 @@ void main() {
         float vignette = vignetteEffect(uv, uVignetteAmount);
         color *= vignette;
     }
-    // Pass 24: #1 LUT 色彩映射（与成片管线一致）
-    if (uLutEnabled > 0.5) {
-        vec3 lutColor = previewSampleLUT(clamp(color, 0.0, 1.0), uLutTexture, uLutSize);
-        color = mix(color, lutColor, uLutStrength);
-    }
     fragColor = vec4(color, 1.0);
 }"""
 
@@ -761,6 +824,10 @@ void main() {
     private var uGrainPatternStrength: Int = -1
     private var uSharpen: Int = -1
     private var uFlashIntensity: Int = -1
+    private var uDenoiseChroma: Int = -1
+    private var uDenoiseLuma: Int = -1
+    private var uDenoiseEdgeProtect: Int = -1
+    private var uDenoiseShadow: Int = -1
     private var uTime: Int = -1
     private var uTexelSize: Int = -1
     private var uFisheyeMode: Int = -1
@@ -848,6 +915,10 @@ void main() {
     @Volatile private var grainPatternStrength: Float = 1.0f
     @Volatile private var sharpen: Float = 0.0f
     @Volatile private var flashIntensity: Float = 0.0f
+    @Volatile private var denoiseChroma: Float = 0.0f
+    @Volatile private var denoiseLuma: Float = 0.0f
+    @Volatile private var denoiseEdgeProtect: Float = 0.80f
+    @Volatile private var denoiseShadow: Float = 0.50f
     @Volatile private var time: Float = 0.0f
     @Volatile private var fisheyeMode: Float = 0.0f
     @Volatile private var circularFisheye: Float = 0.0f
@@ -927,6 +998,7 @@ void main() {
         Thread(r, "CameraGLThread")
     }
     private val initialized = AtomicBoolean(false)
+    private val framePending = AtomicBoolean(false)
 
     // ── 初始化 ───────────────────────────────────────────────────────────────
 
@@ -1072,7 +1144,20 @@ void main() {
         inputSurfaceTexture = SurfaceTexture(cameraTexId)
         inputSurfaceTexture!!.setDefaultBufferSize(width, height)
         inputSurfaceTexture!!.setOnFrameAvailableListener {
-            glExecutor.execute { renderFrame() }
+            // 丢帧合并：队列里最多保留 1 个待渲染帧；退出/切相机瞬间捕获拒绝异常并复位
+            if (framePending.compareAndSet(false, true)) {
+                try {
+                    glExecutor.execute {
+                        try {
+                            renderFrame()
+                        } finally {
+                            framePending.set(false)
+                        }
+                    }
+                } catch (_: java.util.concurrent.RejectedExecutionException) {
+                    framePending.set(false)
+                }
+            }
         }
         inputSurface = Surface(inputSurfaceTexture)
 
@@ -1102,6 +1187,10 @@ void main() {
         uGrainPatternStrength = GLES30.glGetUniformLocation(programId, "uGrainPatternStrength")
         uSharpen              = GLES30.glGetUniformLocation(programId, "uSharpen")
         uFlashIntensity       = GLES30.glGetUniformLocation(programId, "uFlashIntensity")
+        uDenoiseChroma        = GLES30.glGetUniformLocation(programId, "uDenoiseChroma")
+        uDenoiseLuma          = GLES30.glGetUniformLocation(programId, "uDenoiseLuma")
+        uDenoiseEdgeProtect   = GLES30.glGetUniformLocation(programId, "uDenoiseEdgeProtect")
+        uDenoiseShadow        = GLES30.glGetUniformLocation(programId, "uDenoiseShadow")
         uTime                 = GLES30.glGetUniformLocation(programId, "uTime")
         uTexelSize            = GLES30.glGetUniformLocation(programId, "uTexelSize")
         uFisheyeMode          = GLES30.glGetUniformLocation(programId, "uFisheyeMode")
@@ -1246,6 +1335,10 @@ void main() {
         GLES30.glUniform1f(uGrainPatternStrength, grainPatternStrength)
         GLES30.glUniform1f(uSharpen,             sharpen)
         GLES30.glUniform1f(uFlashIntensity,      flashIntensity)
+        GLES30.glUniform1f(uDenoiseChroma,       denoiseChroma)
+        GLES30.glUniform1f(uDenoiseLuma,         denoiseLuma)
+        GLES30.glUniform1f(uDenoiseEdgeProtect,  denoiseEdgeProtect)
+        GLES30.glUniform1f(uDenoiseShadow,       denoiseShadow)
         GLES30.glUniform1f(uTime,                time)
         GLES30.glUniform2f(uTexelSize,
             1f / previewWidth.toFloat(),
@@ -1372,6 +1465,10 @@ void main() {
         (params["grainAmount"]         as? Number)?.let { grainAmount         = it.toFloat() }
         (params["sharpen"]             as? Number)?.let { sharpen             = it.toFloat() }
         (params["flashIntensity"]      as? Number)?.let { flashIntensity      = it.toFloat() }
+        (params["denoiseChroma"]       as? Number)?.let { denoiseChroma       = it.toFloat() }
+        (params["denoiseLuma"]         as? Number)?.let { denoiseLuma         = it.toFloat() }
+        (params["denoiseEdgeProtect"]  as? Number)?.let { denoiseEdgeProtect  = it.toFloat() }
+        (params["denoiseShadow"]       as? Number)?.let { denoiseShadow       = it.toFloat() }
         (params["highlights"]          as? Number)?.let { highlights          = it.toFloat() }
         (params["shadows"]             as? Number)?.let { shadows             = it.toFloat() }
         (params["whites"]              as? Number)?.let { whites              = it.toFloat() }
@@ -1631,12 +1728,26 @@ void main() {
     // #1 LUT 纹理加载（在 GL 线程中调用）
     private fun loadLutTextureGL(context: Context, assetPath: String): Int {
         return try {
-            // Flutter 把 assets/ 打进 APK 的 flutter_assets/ 下，直接 open("lut/...") 会 FileNotFound
-            val normalized = assetPath.removePrefix("/").removePrefix("flutter_assets/")
-            val inputStream = listOf("flutter_assets/$normalized", normalized.removePrefix("assets/"))
-                .firstNotNullOfOrNull { candidate ->
-                    runCatching { context.assets.open(candidate) }.getOrNull()
-                } ?: throw java.io.FileNotFoundException("LUT asset not found: $assetPath")
+            val normalized = assetPath.trim().removePrefix("/")
+            val candidates = listOf(
+                "flutter_assets/$normalized",
+                "flutter_assets/assets/${normalized.removePrefix("assets/")}",
+                normalized.removePrefix("assets/")
+            ).distinct()
+            var inputStream: java.io.InputStream? = null
+            var openedPath = ""
+            for (cand in candidates) {
+                try {
+                    inputStream = context.assets.open(cand)
+                    openedPath = cand
+                    break
+                } catch (_: Exception) {}
+            }
+            if (inputStream == null) {
+                Log.e(TAG, "loadLutTextureGL failed: asset not found for $assetPath (tried $candidates)")
+                return 0
+            }
+            Log.d(TAG, "loadLutTextureGL opened: $openedPath")
             val lines = inputStream.bufferedReader().readLines()
             inputStream.close()
             var lutSize = 33

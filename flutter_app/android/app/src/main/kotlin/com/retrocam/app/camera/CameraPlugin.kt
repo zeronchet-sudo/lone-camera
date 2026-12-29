@@ -367,23 +367,30 @@ class CameraPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAwa
         rendererReadyLatch = latch
 
         val previewBuilder = Preview.Builder()
-        // 开启硬件光学防抖（OIS）、关闭易产生果冻畸变的电子裁切防抖（EIS），并稳定室内预览帧率
+        // 仅在摄像头硬件支持时开启 OIS，关闭易产生果冻畸变的 EIS；不再硬锁室内帧率避免 AE 与预览打架卡顿
         try {
             val previewExtender = Camera2Interop.Extender(previewBuilder)
-            previewExtender.setCaptureRequestOption(
-                CaptureRequest.LENS_OPTICAL_STABILIZATION_MODE,
-                CaptureRequest.LENS_OPTICAL_STABILIZATION_MODE_ON
-            )
+            val oisSupported = try {
+                val info = cameraSelector.filter(provider.availableCameraInfos).firstOrNull()
+                if (info != null) {
+                    val modes = Camera2CameraInfo.from(info).getCameraCharacteristic(
+                        android.hardware.camera2.CameraCharacteristics.LENS_INFO_AVAILABLE_OPTICAL_STABILIZATION
+                    )
+                    modes?.contains(android.hardware.camera2.CameraMetadata.LENS_OPTICAL_STABILIZATION_MODE_ON) == true
+                } else false
+            } catch (_: Exception) { false }
+            if (oisSupported) {
+                previewExtender.setCaptureRequestOption(
+                    CaptureRequest.LENS_OPTICAL_STABILIZATION_MODE,
+                    CaptureRequest.LENS_OPTICAL_STABILIZATION_MODE_ON
+                )
+            }
             previewExtender.setCaptureRequestOption(
                 CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE,
                 CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE_OFF
             )
-            previewExtender.setCaptureRequestOption(
-                CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE,
-                android.util.Range(24, 30)
-            )
         } catch (e: Exception) {
-            Log.w(TAG, "preview OIS/FPS interop failed: ${e.message}")
+            Log.w(TAG, "preview OIS/EIS interop failed: ${e.message}")
         }
         val targetPreviewSize = when (currentPreviewResolution) {
             "1080p" -> Size(1920, 1080)
@@ -1886,10 +1893,33 @@ class CameraPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAwa
             CaptureRequest.EDGE_MODE,
             CaptureRequest.EDGE_MODE_HIGH_QUALITY
         )
-        extender.setCaptureRequestOption(
-            CaptureRequest.NOISE_REDUCTION_MODE,
-            CaptureRequest.NOISE_REDUCTION_MODE_MINIMAL
-        )
+        // 检查目标设备是否支持 NOISE_REDUCTION_MODE_FAST，不支持则安全回退
+        try {
+            val provider = cameraProvider
+            val availableNrModes = if (provider != null) {
+                val info = buildCameraSelector(provider).filter(provider.availableCameraInfos).firstOrNull()
+                if (info != null) {
+                    Camera2CameraInfo.from(info).getCameraCharacteristic(
+                        android.hardware.camera2.CameraCharacteristics.NOISE_REDUCTION_AVAILABLE_NOISE_REDUCTION_MODES
+                    )
+                } else null
+            } else null
+            val nrMode = when {
+                availableNrModes == null -> CaptureRequest.NOISE_REDUCTION_MODE_FAST
+                availableNrModes.contains(android.hardware.camera2.CameraMetadata.NOISE_REDUCTION_MODE_FAST) ->
+                    CaptureRequest.NOISE_REDUCTION_MODE_FAST
+                availableNrModes.contains(android.hardware.camera2.CameraMetadata.NOISE_REDUCTION_MODE_MINIMAL) ->
+                    CaptureRequest.NOISE_REDUCTION_MODE_MINIMAL
+                availableNrModes.contains(android.hardware.camera2.CameraMetadata.NOISE_REDUCTION_MODE_OFF) ->
+                    CaptureRequest.NOISE_REDUCTION_MODE_OFF
+                else -> null
+            }
+            if (nrMode != null) {
+                extender.setCaptureRequestOption(CaptureRequest.NOISE_REDUCTION_MODE, nrMode)
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "NOISE_REDUCTION_MODE capability check failed: ${e.message}")
+        }
     }
 
     private fun pickMidSpeedSizes(supportedSizes: List<Size>): List<Size> {

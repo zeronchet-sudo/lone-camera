@@ -52,7 +52,7 @@
     "skinLumaSoften": 0.03,
     "skinRedLimit": 1.04,
     "luminanceNoise": 0.024,
-    "chromaNoise": 0.028,
+    "chromaNoise": 0.0,
     "toneCurveStrength": 1.0,
     "toneMapToe": 0.2,
     "toneMapShoulder": 0.33,
@@ -93,7 +93,7 @@
     "dustAmount": 0.018,
     "scratchAmount": 0.006,
     "grainLumaBias": 0.58,
-    "grainColorVariation": 0.075,
+    "grainColorVariation": 0.0,
     "highlightRolloffSoftKnee": 0.28,
     "grainRoughness": 0.52
   },

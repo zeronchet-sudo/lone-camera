@@ -96,7 +96,11 @@
     "grainLumaBias": 0.4,
     "grainColorVariation": 0.045,
     "highlightRolloffSoftKnee": 0.1,
-    "grainRoughness": 0.42
+    "grainRoughness": 0.42,
+    "denoiseChroma": 0.45,
+    "denoiseLuma": 0.1,
+    "denoiseEdgeProtect": 0.9,
+    "denoiseShadow": 0.55
   },
   "modules": {
     "filters": [],

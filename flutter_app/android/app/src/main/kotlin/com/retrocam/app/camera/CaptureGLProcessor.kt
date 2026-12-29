@@ -81,6 +81,10 @@ uniform float uBlacks;
 uniform float uClarity;
 uniform float uSharpen;
 uniform float uFlashIntensity;
+uniform float uDenoiseChroma;
+uniform float uDenoiseLuma;
+uniform float uDenoiseEdgeProtect;
+uniform float uDenoiseShadow;
 uniform float uVibrance;
 
 // ── RGB 通道偏移 ──────────────────────────────────────────────────────
@@ -325,6 +329,50 @@ vec3 applyDirectFlash(vec3 c, vec2 uv, float intensity) {
     float gain = 1.0 + intensity * (centerBeam * 0.42 - bgFalloff * 0.34);
     lin = clamp(lin * max(gain, 0.35), 0.0, 1.0);
     return linearToSrgb(lin);
+}
+
+// ── 亮度引导 YCoCg 5 点交叉双边降噪（只读 uInputTexture，必须在锐化与 LUT 之前）──
+vec3 rgbToYCoCg(vec3 c) {
+    float y  =  0.25 * c.r + 0.50 * c.g + 0.25 * c.b;
+    float co =  0.50 * c.r - 0.50 * c.b;
+    float cg = -0.25 * c.r + 0.50 * c.g - 0.25 * c.b;
+    return vec3(y, co, cg);
+}
+vec3 yCoCgToRgb(vec3 c) {
+    float y = c.x, co = c.y, cg = c.z;
+    return vec3(y + co - cg, y + cg, y - co - cg);
+}
+vec3 applyYCoCgDenoise(vec3 centerRgb, vec2 uv, float chromaStr, float lumaStr, float edgeProtectStr, float shadowStr) {
+    if (chromaStr <= 0.001 && lumaStr <= 0.001) return centerRgb;
+    vec3 center = rgbToYCoCg(centerRgb);
+    vec3 sum = center;
+    float weightSum = 1.0;
+    float maxGrad = 0.0;
+    vec2 offs[4];
+    offs[0] = vec2(-1.0,  0.0);
+    offs[1] = vec2( 1.0,  0.0);
+    offs[2] = vec2( 0.0, -1.0);
+    offs[3] = vec2( 0.0,  1.0);
+    for (int i = 0; i < 4; i++) {
+        vec3 sYcc = rgbToYCoCg(texture(uInputTexture, uv + offs[i] * uTexelSize).rgb);
+        float dy = sYcc.x - center.x;
+        maxGrad = max(maxGrad, abs(dy));
+        float w = 0.6 * exp(-(dy * dy) / 0.0018);
+        sum += sYcc * w;
+        weightSum += w;
+    }
+    vec3 filtered = sum / weightSum;
+    float flatMask = 1.0 - smoothstep(0.025, 0.10, maxGrad);
+    float shadowMask = 1.0 - smoothstep(0.08, 0.55, center.x);
+    float edgeMask = mix(1.0, flatMask, clamp(edgeProtectStr, 0.0, 1.0));
+    float cBlend = clamp(chromaStr * edgeMask * mix(1.0, shadowMask, clamp(shadowStr, 0.0, 1.0)), 0.0, 0.8);
+    float lBlend = clamp(lumaStr * edgeMask, 0.0, 0.2);
+    vec3 outYcc = vec3(
+        mix(center.x, filtered.x, lBlend),
+        mix(center.y, filtered.y, cBlend),
+        mix(center.z, filtered.z, cBlend)
+    );
+    return clamp(yCoCgToRgb(outYcc), 0.0, 1.0);
 }
 
 // ── Pass 1b: Unsharp Mask 锐化（对齐 CameraGLRenderer.kt 预览管线）───────
@@ -820,8 +868,9 @@ void main() {
         uv = clamp(barrelDistortUV(uv, uLensDistortion, uAspectRatio), vec2(0.0), vec2(1.0));
     }
 
-    // Pass 1: 色差 + 锐化（与预览管线保持一致）
+    // Pass 1: 色差 + 独立 YCoCg 双边降噪 + 锐化（降噪严格在锐化与 LUT 之前）
     vec3 color = applyChromaticAberration(uInputTexture, uv, uChromaticAberration);
+    color = applyYCoCgDenoise(color, uv, uDenoiseChroma, uDenoiseLuma, uDenoiseEdgeProtect, uDenoiseShadow);
     color = applySharpen(color, uv, uSharpen);
 
     // Pass 1.5: 线性光空间曝光补偿 + 可控直闪衰减（保护高光与肤色）
@@ -976,6 +1025,10 @@ void main() {
     private var uClarity = -1
     private var uSharpen = -1
     private var uFlashIntensity = -1
+    private var uDenoiseChroma = -1
+    private var uDenoiseLuma = -1
+    private var uDenoiseEdgeProtect = -1
+    private var uDenoiseShadow = -1
     private var uVibrance = -1
     private var uColorBiasR = -1
     private var uColorBiasG = -1
@@ -1526,6 +1579,10 @@ void main() {
         uClarity = loc("uClarity")
         uSharpen = loc("uSharpen")
         uFlashIntensity = loc("uFlashIntensity")
+        uDenoiseChroma = loc("uDenoiseChroma")
+        uDenoiseLuma = loc("uDenoiseLuma")
+        uDenoiseEdgeProtect = loc("uDenoiseEdgeProtect")
+        uDenoiseShadow = loc("uDenoiseShadow")
         uVibrance = loc("uVibrance")
         uColorBiasR = loc("uColorBiasR")
         uColorBiasG = loc("uColorBiasG")
@@ -1626,6 +1683,10 @@ void main() {
         GLES30.glUniform1f(uClarity, f("clarity"))
         GLES30.glUniform1f(uSharpen, f("sharpen"))
         GLES30.glUniform1f(uFlashIntensity, f("flashIntensity"))
+        GLES30.glUniform1f(uDenoiseChroma, f("denoiseChroma"))
+        GLES30.glUniform1f(uDenoiseLuma, f("denoiseLuma"))
+        GLES30.glUniform1f(uDenoiseEdgeProtect, f("denoiseEdgeProtect", 0.80f))
+        GLES30.glUniform1f(uDenoiseShadow, f("denoiseShadow", 0.50f))
         GLES30.glUniform1f(uVibrance, f("vibrance"))
         GLES30.glUniform1f(uColorBiasR, f("colorBiasR"))
         GLES30.glUniform1f(uColorBiasG, f("colorBiasG"))
@@ -1761,12 +1822,26 @@ void main() {
      */
     private fun loadLutTexture(assetPath: String, context: android.content.Context): Int {
         return try {
-            // Flutter 资源位于 APK 的 flutter_assets/ 下，兼容旧的 assets/ 相对路径
-            val normalized = assetPath.removePrefix("/").removePrefix("flutter_assets/")
-            val inputStream = listOf("flutter_assets/$normalized", normalized.removePrefix("assets/"))
-                .firstNotNullOfOrNull { candidate ->
-                    runCatching { context.assets.open(candidate) }.getOrNull()
-                } ?: throw java.io.FileNotFoundException("LUT asset not found: $assetPath")
+            val normalized = assetPath.trim().removePrefix("/")
+            val candidates = listOf(
+                "flutter_assets/$normalized",
+                "flutter_assets/assets/${normalized.removePrefix("assets/")}",
+                normalized.removePrefix("assets/")
+            ).distinct()
+            var inputStream: java.io.InputStream? = null
+            var openedPath = ""
+            for (cand in candidates) {
+                try {
+                    inputStream = context.assets.open(cand)
+                    openedPath = cand
+                    break
+                } catch (_: Exception) {}
+            }
+            if (inputStream == null) {
+                Log.e(TAG, "loadLutTexture failed: asset not found for $assetPath (tried $candidates)")
+                return 0
+            }
+            Log.d(TAG, "loadLutTexture opened: $openedPath")
             val content = inputStream.bufferedReader().readText()
             inputStream.close()
             var lutSize = 33

@@ -94,10 +94,14 @@
     "toneCurveResponse": 0.84,
     "sharpen": 0.4,
     "grainLumaBias": 0.54,
-    "grainColorVariation": 0.018,
+    "grainColorVariation": 0.0,
     "highlightRolloffSoftKnee": 0.1,
     "grainRoughness": 0.34,
-    "exposure": -0.4
+    "exposure": -0.4,
+    "denoiseChroma": 0.32,
+    "denoiseLuma": 0.06,
+    "denoiseEdgeProtect": 0.8,
+    "denoiseShadow": 0.5
   },
   "modules": {
     "filters": [],

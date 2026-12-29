@@ -279,6 +279,10 @@ class DefaultLook {
   final double grainColorVariation; // 0.0 ~ 0.5 subtle RGB separation for color grain
   final double sharpen; // 0.0 ~ 2.0 unsharp mask strength
   final double flashIntensity; // 0.0 ~ 1.0 可控直闪模拟强度（CCD 直闪）
+  final double denoiseChroma; // 0.0 ~ 1.0 YCoCg 色度双边降噪强度
+  final double denoiseLuma; // 0.0 ~ 1.0 YCoCg 轻度亮度降噪强度
+  final double denoiseEdgeProtect; // 0.0 ~ 1.0 边缘梯度保护程度
+  final double denoiseShadow; // 0.0 ~ 1.0 暗部降噪增强权重
   final double sharpness; // 0.0 ~ 2.0 sharpness multiplier（锐度）
   final double bwChannelR; // 0.0 ~ 1.0 B&W channel mixer R
   final double bwChannelG; // 0.0 ~ 1.0 B&W channel mixer G
@@ -381,6 +385,10 @@ class DefaultLook {
     this.grainColorVariation = 0.08,
     this.sharpen = 0.0,
     this.flashIntensity = 0.0,
+    this.denoiseChroma = 0.0,
+    this.denoiseLuma = 0.0,
+    this.denoiseEdgeProtect = 0.80,
+    this.denoiseShadow = 0.50,
     this.sharpness = 1.0,
     this.bwChannelR = 0.0,
     this.bwChannelG = 0.0,
@@ -496,6 +504,10 @@ class DefaultLook {
             _asDouble(json['grainColorVariation'], fallback: 0.08),
         sharpen: _asDouble(json['sharpen']),
         flashIntensity: _asDouble(json['flashIntensity']),
+        denoiseChroma: _asDouble(json['denoiseChroma']),
+        denoiseLuma: _asDouble(json['denoiseLuma']),
+        denoiseEdgeProtect: _asDouble(json['denoiseEdgeProtect'], fallback: 0.80),
+        denoiseShadow: _asDouble(json['denoiseShadow'], fallback: 0.50),
         sharpness: _asDouble(json['sharpness'], fallback: 1.0),
         bwChannelR: _asDouble(json['bwChannelR']),
         bwChannelG: _asDouble(json['bwChannelG']),
@@ -605,6 +617,10 @@ class DefaultLook {
           'grainColorVariation': grainColorVariation,
         'sharpen': sharpen,
         if (flashIntensity != 0) 'flashIntensity': flashIntensity,
+        if (denoiseChroma != 0) 'denoiseChroma': denoiseChroma,
+        if (denoiseLuma != 0) 'denoiseLuma': denoiseLuma,
+        if (denoiseEdgeProtect != 0.80) 'denoiseEdgeProtect': denoiseEdgeProtect,
+        if (denoiseShadow != 0.50) 'denoiseShadow': denoiseShadow,
         'sharpness': sharpness,
         if (bwChannelR != 0) 'bwChannelR': bwChannelR,
         if (bwChannelG != 0) 'bwChannelG': bwChannelG,

@@ -103,7 +103,11 @@
     "grainColorVariation": 0.0,
     "highlightRolloffSoftKnee": 0.38,
     "grainRoughness": 0.45,
-    "bwMixerEnabled": true
+    "bwMixerEnabled": true,
+    "denoiseChroma": 0.3,
+    "denoiseLuma": 0.08,
+    "denoiseEdgeProtect": 0.85,
+    "denoiseShadow": 0.5
   },
   "modules": {
     "filters": [
