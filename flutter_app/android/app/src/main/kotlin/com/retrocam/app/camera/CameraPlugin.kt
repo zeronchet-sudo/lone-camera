@@ -129,7 +129,7 @@ class CameraPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAwa
     private var cachedRenderParams: Map<String, Any> = emptyMap()
     private var cachedEffectivePreviewParams: Map<String, Any> = emptyMap()
     private var cachedRenderVersion: Int = 0
-    private var currentSharpenLevel: Float = 0.5f
+    private var currentSharpenLevel: Float = 1.0f
     private var currentPreviewResolution: String = "720p"
     private var currentViewportWidth: Int = 3
     private var currentViewportHeight: Int = 4
@@ -1878,13 +1878,18 @@ class CameraPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAwa
             CaptureRequest.CONTROL_AF_MODE,
             CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_PICTURE
         )
-        // 中低档画质进一步降低 JPEG 硬件编码质量，减少编码耗时
-        val jpegQ: Byte = when {
-            level < 0.2f -> 84
-            level < 0.7f -> 86
-            else -> 92
-        }
+        // 锁定最高硬件 JPEG 编码质量，避免第一手源图就被压缩损失细节
+        val jpegQ: Byte = 98
         extender.setCaptureRequestOption(CaptureRequest.JPEG_QUALITY, jpegQ)
+        // 请求高质量边缘锐化与降噪（部分机型默认走快速软通道）
+        extender.setCaptureRequestOption(
+            CaptureRequest.EDGE_MODE,
+            CaptureRequest.EDGE_MODE_HIGH_QUALITY
+        )
+        extender.setCaptureRequestOption(
+            CaptureRequest.NOISE_REDUCTION_MODE,
+            CaptureRequest.NOISE_REDUCTION_MODE_HIGH_QUALITY
+        )
     }
 
     private fun pickMidSpeedSizes(supportedSizes: List<Size>): List<Size> {

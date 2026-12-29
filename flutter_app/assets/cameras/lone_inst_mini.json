@@ -37,7 +37,7 @@
     "flare": 0.0,
     "grain": 0.025,
     "grainSize": 1.75,
-    "paperTexture": 0.12,
+    "paperTexture": 0.05,
     "colorBiasR": 0.022,
     "colorBiasG": 0.005,
     "colorBiasB": -0.02,

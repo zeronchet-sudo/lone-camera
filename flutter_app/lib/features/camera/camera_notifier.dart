@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 // camera_notifier.dart
 // Multi-camera state management.
 // Replaces grd_camera_notifier.dart with full multi-camera support.
@@ -1696,6 +1697,17 @@ class CameraAppNotifier extends StateNotifier<CameraAppState> {
         final gallerySw = Stopwatch()..start();
         Future<String?> saveFuture;
         final liveVideoPath = livePhotoVideoPath;
+        // 在原生 saveToGallery() 删除临时文件之前先读一份内存字节，确保拍立得显影弹窗 100% 有图
+        Uint8List? instantPreviewBytes;
+        if (state.camera?.category == 'instant') {
+          try {
+            final _pf = File(path);
+            if (_pf.existsSync()) {
+              final _pb = _pf.readAsBytesSync();
+              if (_pb.isNotEmpty) instantPreviewBytes = _pb;
+            }
+          } catch (_) {}
+        }
         if (livePhotoActive && Platform.isIOS && liveVideoPath != null) {
           final liveVideoRenderParams = captureRenderParams?.toPreviewJson(
                 mode: PreviewPerformanceMode.lightweight,
@@ -1829,6 +1841,7 @@ class CameraAppNotifier extends StateNotifier<CameraAppState> {
           path: path,
           galleryAssetId: galleryAssetId,
           isLivePhoto: livePhotoActive,
+          previewBytes: instantPreviewBytes,
         );
       }
       totalSw.stop();
@@ -2354,10 +2367,12 @@ class TakePhotoResult {
   final String path;
   final String? galleryAssetId;
   final bool isLivePhoto;
+  final Uint8List? previewBytes;
   const TakePhotoResult({
     required this.path,
     this.galleryAssetId,
     this.isLivePhoto = false,
+    this.previewBytes,
   });
 }
 

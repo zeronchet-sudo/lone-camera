@@ -12,7 +12,7 @@ class LoneWatermarkRenderer {
   static String instantPaperStyle = 'white';
 
   static const Set<String> _filmIds = {
-    'lone_portra', 'lone_gold', 'lone_vitality', 'lone_filmic', 'lone_clr_portrait', 'bw_classic', 'cpm35', 'u300', 'fisheye',
+    'lone_portra', 'lone_gold', 'bw_classic', 'cpm35', 'u300', 'fisheye',
   };
   static const Set<String> _ccdIds = {
     'lone_ccd_04', 'lone_ccd_pro', 'd_classic', 'grd_r',
@@ -45,6 +45,7 @@ class LoneWatermarkRenderer {
     required String cameraId,
     required bool showDateText,
     required int jpegQuality,
+    bool hasExistingFrame = false,
     DateTime? timestamp,
   }) async {
     if (!isLoneCamera(cameraId)) return inputBytes;
@@ -176,8 +177,47 @@ class LoneWatermarkRenderer {
         strokeTp.paint(canvas, Offset(dx, dy));
         tp.paint(canvas, Offset(dx, dy));
       }
+    } else if (isInstant && hasExistingFrame) {
+      // 已有原厂纹理相纸框（如 INST C / INST SQC）：不再套第二层外边框，
+      // 仅在开启水印时把日期型号压在原相纸框底部留白内。
+      if (!showDateText) {
+        src.dispose();
+        return inputBytes;
+      }
+      final canvas = Canvas(recorder, Rect.fromLTWH(0, 0, outW, outH));
+      canvas.drawImage(src, Offset.zero, Paint());
+
+      final yyyy = now.year.toString();
+      final yy = (now.year % 100).toString().padLeft(2, '0');
+      final mm = now.month.toString().padLeft(2, '0');
+      final dd = now.day.toString().padLeft(2, '0');
+      final isSq = cameraId == 'lone_inst_sq' || cameraId == 'inst_sqc';
+      final camTag = cameraId.toUpperCase().replaceAll('LONE_', '').replaceAll('_', ' ');
+      final label = isSq ? '$camTag · $yyyy.$mm.$dd' : '$camTag · $yy.$mm.$dd';
+      final double chinH = h * (isSq ? 0.145 : 0.165);
+      final double fs = (chinH * 0.20).clamp(12.0, 68.0);
+      final ink = instantInkColor(instantPaperStyle);
+
+      final tp = TextPainter(
+        text: TextSpan(
+          text: label,
+          style: TextStyle(
+            color: ink,
+            fontSize: fs,
+            fontStyle: isSq ? FontStyle.italic : FontStyle.normal,
+            fontWeight: isSq ? FontWeight.w400 : FontWeight.w300,
+            fontFamily: isSq ? 'serif' : null,
+            letterSpacing: fs * 0.10,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+
+      final dx = (outW - tp.width) / 2;
+      final dy = outH - chinH * 0.56 - tp.height / 2;
+      tp.paint(canvas, Offset(dx, dy));
     } else if (isInstant) {
-      // 拍立得暖白哑光相纸宽底边
+      // 拍立得暖白哑光相纸宽底边（仅用于无原厂 PNG 框的 lone_inst_sq / lone_inst_mini）
       final double sidePad = (w * 0.052).roundToDouble();
       final double topPad = (w * 0.052).roundToDouble();
       final double botPad =

@@ -51,7 +51,7 @@
     "skinSatProtect": 0.93,
     "skinLumaSoften": 0.0,
     "skinRedLimit": 1.03,
-    "paperTexture": 0.12,
+    "paperTexture": 0.05,
     "grainAmount": 0.006,
     "vignetteAmount": 0.04,
     "noiseAmount": 0.003,

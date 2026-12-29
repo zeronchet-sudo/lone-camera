@@ -20,6 +20,7 @@ import '../../widgets/lone_wordmark.dart';
 import 'camera_notifier.dart';
 import 'capture_pipeline.dart';
 import 'lone_watermark_renderer.dart';
+import '../gallery/gallery_screen.dart';
 
 /// lone 极简主拍摄界面（与 lone-camera.html 预览 1:1 对齐）
 /// 底层完整复用原生 CameraX/AVFoundation 预览与 CapturePipeline + LoneWatermarkRenderer 导出。
@@ -37,6 +38,7 @@ class _LoneCameraScreenState extends ConsumerState<LoneCameraScreen>
   String _selectedCategory = 'film';
   bool _showFlash = false;
   String? _developingPhotoPath;
+  Uint8List? _developingPhotoBytes;
   Timer? _developDismissTimer;
   int _countdown = 0;
   Timer? _countdownTimer;
@@ -280,11 +282,20 @@ class _LoneCameraScreenState extends ConsumerState<LoneCameraScreen>
     final result = await ref.read(cameraAppProvider.notifier).takePhoto(deviceQuarter: _deviceQuarter);
     if (!mounted) return;
     if (result != null) {
+      GalleryScreen.invalidateCache();
       if (isInstant) {
         _developDismissTimer?.cancel();
-        setState(() => _developingPhotoPath = result.path);
+        setState(() {
+          _developingPhotoPath = result.path;
+          _developingPhotoBytes = result.previewBytes;
+        });
         _developDismissTimer = Timer(const Duration(milliseconds: 3800), () {
-          if (mounted) setState(() => _developingPhotoPath = null);
+          if (mounted) {
+            setState(() {
+              _developingPhotoPath = null;
+              _developingPhotoBytes = null;
+            });
+          }
         });
         return;
       }
@@ -1230,10 +1241,16 @@ class _LoneCameraScreenState extends ConsumerState<LoneCameraScreen>
             Positioned.fill(
               child: _InstantDevelopOverlay(
                 imagePath: _developingPhotoPath!,
+                previewBytes: _developingPhotoBytes,
                 paperStyle: _paperStyle,
                 onDismiss: () {
                   _developDismissTimer?.cancel();
-                  if (mounted) setState(() => _developingPhotoPath = null);
+                  if (mounted) {
+                    setState(() {
+                      _developingPhotoPath = null;
+                      _developingPhotoBytes = null;
+                    });
+                  }
                 },
               ),
             ),
@@ -1468,11 +1485,13 @@ class _LoneCameraCard extends StatelessWidget {
 
 class _InstantDevelopOverlay extends StatefulWidget {
   final String imagePath;
+  final Uint8List? previewBytes;
   final String paperStyle;
   final VoidCallback onDismiss;
 
   const _InstantDevelopOverlay({
     required this.imagePath,
+    this.previewBytes,
     required this.paperStyle,
     required this.onDismiss,
   });
@@ -1496,6 +1515,10 @@ class _InstantDevelopOverlayState extends State<_InstantDevelopOverlay>
       : widget.imagePath;
 
   void _loadPhotoBytes() {
+    if (widget.previewBytes != null && widget.previewBytes!.isNotEmpty) {
+      _bytes = widget.previewBytes;
+      return;
+    }
     try {
       final f = File(_cleanPath);
       if (f.existsSync()) {

@@ -346,6 +346,9 @@ class _AlbumEntry {
 // GalleryScreen — 相册列表主页
 // ─────────────────────────────────────────────────────────────────────────────
 class GalleryScreen extends StatefulWidget {
+  /// 拍照保存后主动清缓存，避免作品页短时间看不到新照片。
+  static void invalidateCache() => _GalleryCache.invalidate();
+
   final AssetEntity? initialAsset;
   final String? initialCameraId;
 
@@ -479,35 +482,55 @@ class _GalleryScreenState extends State<GalleryScreen> {
         return;
       }
 
-      AssetPathEntity? dazzPath;
+      // 合并所有名字含 LONE / DAZZ 的相册（兼容旧 DAZZ 与新 lone 目录，避免命中空相册后提前 break）
+      final matchedPaths = <AssetPathEntity>[];
       for (final p in allPaths) {
+        if (p.isAll) continue;
         final upper = p.name.toUpperCase();
-        if (upper == 'DAZZ' ||
+        if (upper == 'LONE' ||
+            upper == 'DAZZ' ||
+            upper.endsWith('/LONE') ||
             upper.endsWith('/DAZZ') ||
-            (upper.contains('LONE') || upper.contains('DAZZ'))) {
-          dazzPath = p;
-          break;
+            upper.contains('LONE') ||
+            upper.contains('DAZZ')) {
+          matchedPaths.add(p);
         }
       }
 
-      List<AssetEntity> assets;
-      if (dazzPath == null) {
+      final seenIds = <String>{};
+      final merged = <AssetEntity>[];
+      for (final mp in matchedPaths) {
+        final count = await mp.assetCountAsync;
+        if (count <= 0) continue;
+        final list = await mp.getAssetListRange(
+          start: 0,
+          end: count.clamp(0, 5000),
+        );
+        for (final a in list) {
+          if (seenIds.add(a.id)) merged.add(a);
+        }
+      }
+
+      if (merged.isEmpty) {
+        // 兜底：若系统相册索引尚未归类到 lone 目录，从“所有照片”里按文件名匹配
         final rootPath =
             allPaths.firstWhere((p) => p.isAll, orElse: () => allPaths.first);
         final rootCount = await rootPath.assetCountAsync;
         final rootAssets = await rootPath.getAssetListRange(
             start: 0, end: rootCount.clamp(0, 5000));
-        assets = rootAssets.where((a) {
+        for (final a in rootAssets) {
           final title = (a.title ?? '').toLowerCase();
-          return title.startsWith('lone_') || title.contains('lone') || title.startsWith('dazz_') || title.contains('dazz');
-        }).toList();
-      } else {
-        final count = await dazzPath.assetCountAsync;
-        assets = await dazzPath.getAssetListRange(
-          start: 0,
-          end: count.clamp(0, 5000),
-        );
+          if (title.startsWith('lone_') ||
+              title.contains('lone') ||
+              title.startsWith('dazz_') ||
+              title.contains('dazz')) {
+            if (seenIds.add(a.id)) merged.add(a);
+          }
+        }
       }
+
+      merged.sort((a, b) => b.createDateTime.compareTo(a.createDateTime));
+      final List<AssetEntity> assets = merged;
 
       if (!mounted || _fetchGeneration != fetchGeneration) return;
 

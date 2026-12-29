@@ -633,6 +633,7 @@ class CapturePipeline {
                 cameraId: camera.id,
                 showDateText: loneShowDate,
                 jpegQuality: jpegQuality,
+                hasExistingFrame: frameOpt != null && hasPngAssetForSize,
               );
               final dims = _readJpegDimensions(finalBytes);
               if (dims != null) {
@@ -666,6 +667,7 @@ class CapturePipeline {
                 cameraId: camera.id,
                 showDateText: loneShowDate,
                 jpegQuality: jpegQuality,
+                hasExistingFrame: frameOpt != null && hasPngAssetForSize,
               );
               final dims = _readJpegDimensions(fbBytes);
               if (dims != null) {
@@ -701,6 +703,7 @@ class CapturePipeline {
                 cameraId: camera.id,
                 showDateText: loneShowDate,
                 jpegQuality: jpegQuality,
+                hasExistingFrame: frameOpt != null && hasPngAssetForSize,
               );
               final dims = _readJpegDimensions(cfBytes);
               if (dims != null) {
@@ -1048,6 +1051,7 @@ class CapturePipeline {
           cameraId: camera.id,
           showDateText: loneShowDate,
           jpegQuality: jpegQuality,
+          hasExistingFrame: frameOpt != null,
         );
         final dims = _readJpegDimensions(jpegBytes);
         if (dims != null) {
