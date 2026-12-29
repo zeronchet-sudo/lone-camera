@@ -278,6 +278,7 @@ class DefaultLook {
   final double grainLumaBias; // 0.0 ~ 1.0 grain emphasis from balanced -> shadow biased
   final double grainColorVariation; // 0.0 ~ 0.5 subtle RGB separation for color grain
   final double sharpen; // 0.0 ~ 2.0 unsharp mask strength
+  final double flashIntensity; // 0.0 ~ 1.0 可控直闪模拟强度（CCD 直闪）
   final double sharpness; // 0.0 ~ 2.0 sharpness multiplier（锐度）
   final double bwChannelR; // 0.0 ~ 1.0 B&W channel mixer R
   final double bwChannelG; // 0.0 ~ 1.0 B&W channel mixer G
@@ -379,6 +380,7 @@ class DefaultLook {
     this.grainLumaBias = 0.65,
     this.grainColorVariation = 0.08,
     this.sharpen = 0.0,
+    this.flashIntensity = 0.0,
     this.sharpness = 1.0,
     this.bwChannelR = 0.0,
     this.bwChannelG = 0.0,
@@ -493,6 +495,7 @@ class DefaultLook {
         grainColorVariation:
             _asDouble(json['grainColorVariation'], fallback: 0.08),
         sharpen: _asDouble(json['sharpen']),
+        flashIntensity: _asDouble(json['flashIntensity']),
         sharpness: _asDouble(json['sharpness'], fallback: 1.0),
         bwChannelR: _asDouble(json['bwChannelR']),
         bwChannelG: _asDouble(json['bwChannelG']),
@@ -601,6 +604,7 @@ class DefaultLook {
         if (grainColorVariation != 0.08)
           'grainColorVariation': grainColorVariation,
         'sharpen': sharpen,
+        if (flashIntensity != 0) 'flashIntensity': flashIntensity,
         'sharpness': sharpness,
         if (bwChannelR != 0) 'bwChannelR': bwChannelR,
         if (bwChannelG != 0) 'bwChannelG': bwChannelG,

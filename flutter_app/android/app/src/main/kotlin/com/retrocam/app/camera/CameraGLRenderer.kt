@@ -96,6 +96,7 @@ uniform float uVignetteAmount;
 uniform float uGrainAmount;
 uniform float uGrainPatternStrength;
 uniform float uSharpen;
+uniform float uFlashIntensity;
 uniform float uTime;
 uniform vec2  uTexelSize;   // 1/width, 1/height
 uniform float uFisheyeMode; // 1.0=启用鱼眼投影, 0.0=普通模式
@@ -224,6 +225,27 @@ float vignetteEffect(vec2 uv, float amount) {
     vec2 d = uv - 0.5;
     float dist = length(d) * 2.0;
     return 1.0 - smoothstep(1.0 - amount, 1.5, dist) * amount;
+}
+
+// ── 线性光空间辅助（对齐 CaptureGLProcessor.kt）────────────────────────
+vec3 srgbToLinearP(vec3 c) {
+    return pow(max(c, vec3(0.0)), vec3(2.2));
+}
+vec3 linearToSrgbP(vec3 c) {
+    return pow(max(c, vec3(0.0)), vec3(1.0 / 2.2));
+}
+
+// ── 可控早期数码直闪模拟（对齐 CaptureGLProcessor.kt）──────────────
+vec3 applyDirectFlashP(vec3 c, vec2 uv, float intensity) {
+    if (intensity <= 0.001) return c;
+    vec2 d = (uv - 0.5) * vec2(1.0, 1.15);
+    float r = length(d);
+    float centerBeam = exp(-r * r * 3.2);
+    float bgFalloff = smoothstep(0.28, 0.92, r);
+    vec3 lin = srgbToLinearP(c);
+    float gain = 1.0 + intensity * (centerBeam * 0.42 - bgFalloff * 0.34);
+    lin = clamp(lin * max(gain, 0.35), 0.0, 1.0);
+    return linearToSrgbP(lin);
 }
 
 // Unsharp Mask: 3x3 高斯模糊 + 差值增强
@@ -556,11 +578,12 @@ void main() {
         color = vec3(r, g, b);
     }
 
-    // Pass 1.5: 曝光补偿（在色温之前应用，模拟相机 EV 补偿）
+    // Pass 1.5: 线性光空间曝光补偿 + 可控直闪衰减（对齐 CaptureGLProcessor.kt）
     if (uExposureOffset != 0.0) {
-        color *= pow(2.0, uExposureOffset);
-        color = clamp(color, 0.0, 1.0);
+        vec3 lin = srgbToLinearP(color) * pow(2.0, uExposureOffset);
+        color = linearToSrgbP(clamp(lin, 0.0, 1.0));
     }
+    color = applyDirectFlashP(color, uv, uFlashIntensity);
 
     // Pass 1.75: 设备级色彩校准（白点缩放 + CCM + Gamma）
     color = applyDeviceCalibration(color, uDeviceWhiteScale, uDeviceCcm, uDeviceGamma);
@@ -569,33 +592,27 @@ void main() {
     color = applyTemperature(color, uTemperatureShift);
     color = applyTint(color, uTintShift);
 
-    // Pass 3: 黑场/白场
-    color = applyBlacksWhites(color, uBlacks, uWhites);
-
-    // Pass 4: 高光/阴影
-    color = applyHighlightsShadows(color, uHighlights, uShadows);
-
-    // Pass 5: 对比度
-    color = applyContrast(color, uContrast);
-
-    // Pass 6: Clarity
-    color = applyClarity(color, uv, uClarity);
-
-    // Pass 7: 饱和度 + Vibrance
+    // Pass 3: 饱和度 + Vibrance + 通道偏移（对齐 CaptureGLProcessor.kt 顺序）
     color = applySaturation(color, uSaturation);
     color = applyVibrance(color, uVibrance);
-
-    // Pass 8: RGB 通道偏移
     color = applyColorBias(color, uColorBiasR, uColorBiasG, uColorBiasB);
 
-    // Pass 9: Bloom（空间扩散光晕）
-    color = applyBloom(color, uBloomAmount, uv);
+    // Pass 4: 全局影调骨架（对比度）
+    color = applyContrast(color, uContrast);
 
-    // Pass 10: Halation（红橙色胶片辉光）
+    // Pass 5: 分区调整（黑场/白场 + 高光/阴影）
+    color = applyBlacksWhites(color, uBlacks, uWhites);
+    color = applyHighlightsShadows(color, uHighlights, uShadows);
+
+    // Pass 6: Highlight Rolloff（高光末端压缩）
+    color = applyHighlightRolloffPreview(color, uHighlightRolloff);
+
+    // Pass 7: 高光光学响应（Bloom + Halation）
+    color = applyBloom(color, uBloomAmount, uv);
     color = applyHalation(color, uHalationAmount, uv);
 
-    // Pass 11: Highlight Rolloff
-    color = applyHighlightRolloffPreview(color, uHighlightRolloff);
+    // Pass 8: Clarity（局部细节塑形，对齐成片管线位于高光光学层之后）
+    color = applyClarity(color, uv, uClarity);
 
     // Pass 12: 传感器非均匀性
     if (uCenterGain > 0.0 || uEdgeFalloff > 0.0) {
@@ -743,6 +760,7 @@ void main() {
     private var uGrainAmount: Int = -1
     private var uGrainPatternStrength: Int = -1
     private var uSharpen: Int = -1
+    private var uFlashIntensity: Int = -1
     private var uTime: Int = -1
     private var uTexelSize: Int = -1
     private var uFisheyeMode: Int = -1
@@ -829,6 +847,7 @@ void main() {
     @Volatile private var grainAmount: Float = 0.0f
     @Volatile private var grainPatternStrength: Float = 1.0f
     @Volatile private var sharpen: Float = 0.0f
+    @Volatile private var flashIntensity: Float = 0.0f
     @Volatile private var time: Float = 0.0f
     @Volatile private var fisheyeMode: Float = 0.0f
     @Volatile private var circularFisheye: Float = 0.0f
@@ -1082,6 +1101,7 @@ void main() {
         uGrainAmount          = GLES30.glGetUniformLocation(programId, "uGrainAmount")
         uGrainPatternStrength = GLES30.glGetUniformLocation(programId, "uGrainPatternStrength")
         uSharpen              = GLES30.glGetUniformLocation(programId, "uSharpen")
+        uFlashIntensity       = GLES30.glGetUniformLocation(programId, "uFlashIntensity")
         uTime                 = GLES30.glGetUniformLocation(programId, "uTime")
         uTexelSize            = GLES30.glGetUniformLocation(programId, "uTexelSize")
         uFisheyeMode          = GLES30.glGetUniformLocation(programId, "uFisheyeMode")
@@ -1225,6 +1245,7 @@ void main() {
         GLES30.glUniform1f(uGrainAmount,         grainAmount)
         GLES30.glUniform1f(uGrainPatternStrength, grainPatternStrength)
         GLES30.glUniform1f(uSharpen,             sharpen)
+        GLES30.glUniform1f(uFlashIntensity,      flashIntensity)
         GLES30.glUniform1f(uTime,                time)
         GLES30.glUniform2f(uTexelSize,
             1f / previewWidth.toFloat(),
@@ -1350,6 +1371,7 @@ void main() {
         (params["grain"]               as? Number)?.let { grainPatternStrength = it.toFloat() }
         (params["grainAmount"]         as? Number)?.let { grainAmount         = it.toFloat() }
         (params["sharpen"]             as? Number)?.let { sharpen             = it.toFloat() }
+        (params["flashIntensity"]      as? Number)?.let { flashIntensity      = it.toFloat() }
         (params["highlights"]          as? Number)?.let { highlights          = it.toFloat() }
         (params["shadows"]             as? Number)?.let { shadows             = it.toFloat() }
         (params["whites"]              as? Number)?.let { whites              = it.toFloat() }

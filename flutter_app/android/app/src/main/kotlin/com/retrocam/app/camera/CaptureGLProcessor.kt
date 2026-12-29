@@ -80,6 +80,7 @@ uniform float uWhites;
 uniform float uBlacks;
 uniform float uClarity;
 uniform float uSharpen;
+uniform float uFlashIntensity;
 uniform float uVibrance;
 
 // ── RGB 通道偏移 ──────────────────────────────────────────────────────
@@ -302,6 +303,28 @@ vec3 applyHighlightsShadows(vec3 c, float highlights, float shadows) {
 // ── Pass 5: 对比度 ────────────────────────────────────────────────────
 vec3 applyContrast(vec3 c, float contrast) {
     return clamp((c - 0.5) * contrast + 0.5, 0.0, 1.0);
+}
+
+// ── 线性光空间辅助（确保曝光在 Linear sRGB 中计算，保护高光与肤色）────
+vec3 srgbToLinear(vec3 c) {
+    return pow(max(c, vec3(0.0)), vec3(2.2));
+}
+vec3 linearToSrgb(vec3 c) {
+    return pow(max(c, vec3(0.0)), vec3(1.0 / 2.2));
+}
+
+// ── 可控早期数码直闪模拟（主体中心微提亮、外围背景自然压暗）──────────
+vec3 applyDirectFlash(vec3 c, vec2 uv, float intensity) {
+    if (intensity <= 0.001) return c;
+    vec2 d = (uv - 0.5) * vec2(1.0, 1.15);
+    float r = length(d);
+    float centerBeam = exp(-r * r * 3.2);
+    float bgFalloff = smoothstep(0.28, 0.92, r);
+    // 线性光空间中做自然平方反比衰减（不把全图拉白）
+    vec3 lin = srgbToLinear(c);
+    float gain = 1.0 + intensity * (centerBeam * 0.42 - bgFalloff * 0.34);
+    lin = clamp(lin * max(gain, 0.35), 0.0, 1.0);
+    return linearToSrgb(lin);
 }
 
 // ── Pass 1b: Unsharp Mask 锐化（对齐 CameraGLRenderer.kt 预览管线）───────
@@ -801,11 +824,12 @@ void main() {
     vec3 color = applyChromaticAberration(uInputTexture, uv, uChromaticAberration);
     color = applySharpen(color, uv, uSharpen);
 
-    // Pass 1.5: 曝光补偿（在色温之前应用，模拟相机 EV 补偿）
+    // Pass 1.5: 线性光空间曝光补偿 + 可控直闪衰减（保护高光与肤色）
     if (uExposureOffset != 0.0) {
-        color *= pow(2.0, uExposureOffset);
-        color = clamp(color, 0.0, 1.0);
+        vec3 lin = srgbToLinear(color) * pow(2.0, uExposureOffset);
+        color = linearToSrgb(clamp(lin, 0.0, 1.0));
     }
+    color = applyDirectFlash(color, uv, uFlashIntensity);
 
     // Pass 1.75: 设备级色彩校准（白点缩放 + CCM + Gamma）
     color = applyDeviceCalibration(color, uDeviceWhiteScale, uDeviceCcm, uDeviceGamma);
@@ -951,6 +975,7 @@ void main() {
     private var uBlacks = -1
     private var uClarity = -1
     private var uSharpen = -1
+    private var uFlashIntensity = -1
     private var uVibrance = -1
     private var uColorBiasR = -1
     private var uColorBiasG = -1
@@ -1500,6 +1525,7 @@ void main() {
         uBlacks = loc("uBlacks")
         uClarity = loc("uClarity")
         uSharpen = loc("uSharpen")
+        uFlashIntensity = loc("uFlashIntensity")
         uVibrance = loc("uVibrance")
         uColorBiasR = loc("uColorBiasR")
         uColorBiasG = loc("uColorBiasG")
@@ -1599,6 +1625,7 @@ void main() {
         GLES30.glUniform1f(uBlacks, f("blacks"))
         GLES30.glUniform1f(uClarity, f("clarity"))
         GLES30.glUniform1f(uSharpen, f("sharpen"))
+        GLES30.glUniform1f(uFlashIntensity, f("flashIntensity"))
         GLES30.glUniform1f(uVibrance, f("vibrance"))
         GLES30.glUniform1f(uColorBiasR, f("colorBiasR"))
         GLES30.glUniform1f(uColorBiasG, f("colorBiasG"))

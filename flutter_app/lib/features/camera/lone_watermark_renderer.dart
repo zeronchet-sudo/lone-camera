@@ -49,6 +49,8 @@ class LoneWatermarkRenderer {
     DateTime? timestamp,
   }) async {
     if (!isLoneCamera(cameraId)) return inputBytes;
+    // 无日期水印的 CCD 不需加框，直接返回原始 JPEG，避免一次多余的有损重编码
+    if (!showDateText && _ccdIds.contains(cameraId)) return inputBytes;
     final now = timestamp ?? DateTime.now();
 
     final codec = await ui.instantiateImageCodec(inputBytes);

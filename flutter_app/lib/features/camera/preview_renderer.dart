@@ -985,6 +985,7 @@ class PreviewRenderParams {
         'toneCurveStrength': effectiveToneCurveStrength,
         'halationAmount': effectiveHalation,
         'sharpen': effectiveSharpen,
+        'flashIntensity': defaultLook.flashIntensity,
         'sharpness': effectiveSharpness,
         'dehaze': effectiveDehaze,
         'highlightWarmAmount': highlightWarmAmount,
@@ -1093,6 +1094,7 @@ class PreviewRenderParams {
       'grainLumaBias': effectiveGrainLumaBias,
       'grainColorVariation': effectiveGrainColorVariation,
       'beautyStrength': previewBeauty,
+      'flashIntensity': defaultLook.flashIntensity,
     };
 
     if (previewBeauty > 0.0) {
