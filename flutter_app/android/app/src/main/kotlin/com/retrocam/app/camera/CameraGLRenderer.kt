@@ -284,10 +284,12 @@ vec3 applyYCoCgDenoiseP(vec3 centerRgb, vec2 uv, float chromaStr, float lumaStr,
     }
     vec3 filtered = sum / weightSum;
     float flatMask = 1.0 - smoothstep(0.025, 0.10, maxGrad);
-    float shadowMask = 1.0 - smoothstep(0.08, 0.55, center.x);
+    // 极暗区平滑保护亮度纹理，但保留 0.65 下限的色度降噪，避免紫/绿彩噪反弹
+    float lumaMask = smoothstep(0.02, 0.14, center.x);
+    float shadowMask = mix(0.65, 1.0, smoothstep(0.02, 0.12, center.x)) * (1.0 - smoothstep(0.22, 0.55, center.x));
     float edgeMask = mix(1.0, flatMask, clamp(edgeProtectStr, 0.0, 1.0));
     float cBlend = clamp(chromaStr * edgeMask * mix(1.0, shadowMask, clamp(shadowStr, 0.0, 1.0)), 0.0, 0.8);
-    float lBlend = clamp(lumaStr * edgeMask, 0.0, 0.2);
+    float lBlend = clamp(lumaStr * edgeMask * lumaMask, 0.0, 0.2);
     vec3 outYcc = vec3(
         mix(center.x, filtered.x, lBlend),
         mix(center.y, filtered.y, cBlend),
@@ -308,9 +310,8 @@ vec3 applyDirectFlashP(vec3 c, vec2 uv, float intensity) {
     return linearToSrgbP(lin);
 }
 
-// Unsharp Mask: 3x3 高斯模糊 + 差值增强
-vec3 applySharpen(vec2 uv, float amount) {
-    vec3 center = texture(uInputTexture, uv).rgb;
+// Unsharp Mask: 基于已降噪 center 的 3x3 高斯模糊 + 亮度高频增强（避免重新引入原始噪声）
+vec3 applySharpen(vec3 center, vec2 uv, float amount) {
     if (amount <= 0.0) return center;
 
     vec3 blur =
@@ -326,7 +327,8 @@ vec3 applySharpen(vec2 uv, float amount) {
     blur /= 16.0;
 
     float strength = amount * 2.0;
-    return clamp(center + strength * (center - blur), 0.0, 1.0);
+    float lumaDetail = dot(center - blur, vec3(0.2126, 0.7152, 0.0722));
+    return clamp(center + vec3(lumaDetail * strength), 0.0, 1.0);
 }
 
 // ── 传感器非均匀性工具函数 ──────────────────────────────────────────────
@@ -629,7 +631,7 @@ void main() {
     // Pass 0: 独立 YCoCg 双边降噪 → 锐化 (Unsharp Mask)
     vec3 rawColor = texture(uInputTexture, uv).rgb;
     vec3 denoisedColor = applyYCoCgDenoiseP(rawColor, uv, uDenoiseChroma, uDenoiseLuma, uDenoiseEdgeProtect, uDenoiseShadow);
-    vec3 color = (uSharpen > 0.0) ? clamp(denoisedColor + (applySharpen(uv, uSharpen) - rawColor), 0.0, 1.0) : denoisedColor;
+    vec3 color = (uSharpen > 0.0) ? applySharpen(denoisedColor, uv, uSharpen) : denoisedColor;
 
     // Pass 1: 色差 (Chromatic Aberration)
     if (uChromaticAberration > 0.0) {
@@ -741,7 +743,7 @@ void main() {
         float midMask = dark * bright;
         float brightFalloff = 1.0 - smoothstep(0.75, 1.0, lum);
         float mask = mix(midMask, brightFalloff, lumaBias);
-        mask *= (1.0 + length(fwidth(vec3(lum))) * 2.0);
+        // 已移除 fwidth(lum) 边缘颗粒放大，避免高频细节出现砂纸感
         mask *= mix(1.0, 1.18, clamp(vignetteEffect(uv, 0.22), 0.0, 1.0));
         float colorMix = smoothstep(0.2, 0.8, lum);
         float jitterR = (random(uv * baseScale * 1.03 + vec2(1.7), timeSeed * 0.19) - 0.5) * colorVar;

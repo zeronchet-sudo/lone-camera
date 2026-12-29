@@ -85,6 +85,7 @@ uniform float uDenoiseChroma;
 uniform float uDenoiseLuma;
 uniform float uDenoiseEdgeProtect;
 uniform float uDenoiseShadow;
+uniform int uDiagMode; // 0=E完整成片(默认), 1=A原始, 2=B基础色彩, 3=C降噪, 4=D LUT+基础影调
 uniform float uVibrance;
 
 // ── RGB 通道偏移 ──────────────────────────────────────────────────────
@@ -363,10 +364,12 @@ vec3 applyYCoCgDenoise(vec3 centerRgb, vec2 uv, float chromaStr, float lumaStr, 
     }
     vec3 filtered = sum / weightSum;
     float flatMask = 1.0 - smoothstep(0.025, 0.10, maxGrad);
-    float shadowMask = 1.0 - smoothstep(0.08, 0.55, center.x);
+    // 极暗部平滑保护亮度纹理，同时保留合理色度降噪（0.65~1.0 平滑过渡）抑制蓝紫/绿彩噪
+    float lumaMask = smoothstep(0.02, 0.14, center.x);
+    float shadowMask = mix(0.65, 1.0, smoothstep(0.02, 0.12, center.x)) * (1.0 - smoothstep(0.22, 0.55, center.x));
     float edgeMask = mix(1.0, flatMask, clamp(edgeProtectStr, 0.0, 1.0));
     float cBlend = clamp(chromaStr * edgeMask * mix(1.0, shadowMask, clamp(shadowStr, 0.0, 1.0)), 0.0, 0.8);
-    float lBlend = clamp(lumaStr * edgeMask, 0.0, 0.2);
+    float lBlend = clamp(lumaStr * edgeMask * lumaMask, 0.0, 0.2);
     vec3 outYcc = vec3(
         mix(center.x, filtered.x, lBlend),
         mix(center.y, filtered.y, cBlend),
@@ -383,14 +386,16 @@ vec3 applySharpen(vec3 center, vec2 uv, float amount) {
         texture(uInputTexture, uv + vec2( 0.0,          -uTexelSize.y)).rgb * 2.0 +
         texture(uInputTexture, uv + vec2( uTexelSize.x, -uTexelSize.y)).rgb * 1.0 +
         texture(uInputTexture, uv + vec2(-uTexelSize.x,  0.0         )).rgb * 2.0 +
-        texture(uInputTexture, uv).rgb                                       * 4.0 +
+        center                                                                * 4.0 +
         texture(uInputTexture, uv + vec2( uTexelSize.x,  0.0         )).rgb * 2.0 +
         texture(uInputTexture, uv + vec2(-uTexelSize.x,  uTexelSize.y)).rgb * 1.0 +
         texture(uInputTexture, uv + vec2( 0.0,           uTexelSize.y)).rgb * 2.0 +
         texture(uInputTexture, uv + vec2( uTexelSize.x,  uTexelSize.y)).rgb * 1.0;
     blur /= 16.0;
     float strength = amount * 2.0;
-    return clamp(center + strength * (texture(uInputTexture, uv).rgb - blur), 0.0, 1.0);
+    // 仅对已降噪的 center 做亮度高频残差锐化，禁止从原始 uInputTexture 取中心残差带回噪点
+    float lumaDetail = luminance(center - blur);
+    return clamp(center + vec3(lumaDetail * strength), 0.0, 1.0);
 }
 
 // ── Pass 6: Clarity ───────────────────────────────────────────────────
@@ -626,7 +631,7 @@ vec3 applyGrain(vec3 c, vec2 uv, float amount, float time, float grainSz, float 
     float midMask = dark * bright;
     float brightFalloff = 1.0 - smoothstep(0.75, 1.0, lum);
     float mask = mix(midMask, brightFalloff, lumaBias);
-    mask *= (1.0 + fwidth(lum) * 2.0);
+    // 已移除 fwidth(lum) 边缘颗粒放大，避免高频细节出现砂纸感
     vec2 vignetteVec = uv * 2.0 - 1.0;
     float vignetteMask = smoothstep(0.30, 1.0, dot(vignetteVec, vignetteVec));
     mask *= mix(1.0, 1.18, vignetteMask);
@@ -868,8 +873,35 @@ void main() {
         uv = clamp(barrelDistortUV(uv, uLensDistortion, uAspectRatio), vec2(0.0), vec2(1.0));
     }
 
+    // 诊断模式 A (1): Camera2 原始输入直出
+    if (uDiagMode == 1) {
+        fragColor = vec4(texture(uInputTexture, uv).rgb, 1.0);
+        return;
+    }
+
+    // 诊断模式 B (2) / C (3): 使用与 E 完全相同的曝光/校准/白平衡，逐级截断
+    vec3 color;
+    if (uDiagMode == 2 || uDiagMode == 3) {
+        color = texture(uInputTexture, uv).rgb;
+        if (uExposureOffset != 0.0) {
+            vec3 lin = srgbToLinear(color) * pow(2.0, uExposureOffset);
+            color = linearToSrgb(clamp(lin, 0.0, 1.0));
+        }
+        color = applyDirectFlash(color, uv, uFlashIntensity);
+        color = applyDeviceCalibration(color, uDeviceWhiteScale, uDeviceCcm, uDeviceGamma);
+        color = applyTemperature(color, uTemperatureShift);
+        color = applyTint(color, uTintShift);
+        if (uDiagMode == 2) {
+            fragColor = vec4(color, 1.0);
+            return;
+        }
+        color = applyYCoCgDenoise(color, uv, uDenoiseChroma, uDenoiseLuma, uDenoiseEdgeProtect, uDenoiseShadow);
+        fragColor = vec4(color, 1.0);
+        return;
+    }
+
     // Pass 1: 色差 + 独立 YCoCg 双边降噪 + 锐化（降噪严格在锐化与 LUT 之前）
-    vec3 color = applyChromaticAberration(uInputTexture, uv, uChromaticAberration);
+    color = applyChromaticAberration(uInputTexture, uv, uChromaticAberration);
     color = applyYCoCgDenoise(color, uv, uDenoiseChroma, uDenoiseLuma, uDenoiseEdgeProtect, uDenoiseShadow);
     color = applySharpen(color, uv, uSharpen);
 
@@ -930,6 +962,12 @@ void main() {
     color = applyHighlightRolloff(color, uHighlightRolloff, uHighlightRolloffPivot, uHighlightRolloffSoftKnee);
     if (uHighlightRolloff2 > 0.0) {
         color = applyCaptureHighlightRolloff2(color, uHighlightRolloff2);
+    }
+
+    // 诊断模式 D (4): 截断于基础影调与高光滚落之后（不含光学扩散、颗粒、杂点与暗角）
+    if (uDiagMode == 4) {
+        fragColor = vec4(color, 1.0);
+        return;
     }
 
     // Pass 8: 高光光学响应
@@ -1029,6 +1067,7 @@ void main() {
     private var uDenoiseLuma = -1
     private var uDenoiseEdgeProtect = -1
     private var uDenoiseShadow = -1
+    private var uDiagMode = -1
     private var uVibrance = -1
     private var uColorBiasR = -1
     private var uColorBiasG = -1
@@ -1591,6 +1630,7 @@ void main() {
         uDenoiseLuma = loc("uDenoiseLuma")
         uDenoiseEdgeProtect = loc("uDenoiseEdgeProtect")
         uDenoiseShadow = loc("uDenoiseShadow")
+        uDiagMode = loc("uDiagMode")
         uVibrance = loc("uVibrance")
         uColorBiasR = loc("uColorBiasR")
         uColorBiasG = loc("uColorBiasG")
@@ -1695,6 +1735,7 @@ void main() {
         GLES30.glUniform1f(uDenoiseLuma, f("denoiseLuma"))
         GLES30.glUniform1f(uDenoiseEdgeProtect, f("denoiseEdgeProtect", 0.80f))
         GLES30.glUniform1f(uDenoiseShadow, f("denoiseShadow", 0.50f))
+        GLES30.glUniform1i(uDiagMode, (params["diagMode"] as? Number)?.toInt() ?: 0)
         GLES30.glUniform1f(uVibrance, f("vibrance"))
         GLES30.glUniform1f(uColorBiasR, f("colorBiasR"))
         GLES30.glUniform1f(uColorBiasG, f("colorBiasG"))
