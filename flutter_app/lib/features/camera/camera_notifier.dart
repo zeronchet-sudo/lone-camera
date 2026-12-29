@@ -1417,6 +1417,10 @@ class CameraAppNotifier extends StateNotifier<CameraAppState> {
       }
 
       if (path != null) {
+        // 普通单拍：硬件拍照完成后立刻解锁快门，不再阻塞等待后处理与存相册
+        if (!livePhotoActive && !state.doubleExpEnabled && !state.isBursting) {
+          state = state.copyWith(isTakingPhoto: false);
+        }
         if (state.saveOriginalEnabled && !livePhotoActive) {
           try {
             originalCopyPath =

@@ -14,8 +14,8 @@ import 'package:retro_cam/models/camera_definition.dart';
 
 void main() {
   group('Regression: 相框 Bug 修复', () {
-    // 拍立得相机列表（应该有相框，默认开启）
-    final instantCameras = {'inst_c', 'inst_sqc'};
+    // 无相框直出的拍立得相机（v27 起 inst_c / inst_sqc 不再叠加相框，相纸效果由显影/水印链路负责）
+    final framelessInstantCameras = {'inst_c', 'inst_sqc'};
 
     // 扩展相框相机列表（有相框，但默认关闭，frameId 为 null）
     final extendedFrameCameras = {
@@ -57,24 +57,25 @@ void main() {
       }
     });
 
-    test('拍立得相机应有相框定义且 defaultSelection.frameId 非空', () {
-      for (final camId in instantCameras) {
+    test('无相框直出的拍立得相机 frames 与 defaultSelection.frameId 应为空', () {
+      for (final camId in framelessInstantCameras) {
         final camera = cameras[camId];
         if (camera == null) continue;
 
-        final frames = camera.modules.frames;
         expect(
-          frames.isNotEmpty,
-          isTrue,
-          reason: '$camId: 拍立得相机应有相框定义',
+          camera.modules.frames,
+          isEmpty,
+          reason: '$camId: 该拍立得相机不应再叠加相框',
         );
-
-        // 拍立得相机的 defaultSelection.frameId 应为 instant_default
-        final defaultFrameId = camera.defaultSelection.frameId;
         expect(
-          defaultFrameId,
-          isNotNull,
-          reason: '$camId: 拍立得相机的 defaultSelection.frameId 不应为 null',
+          camera.defaultSelection.frameId,
+          isNull,
+          reason: '$camId: 默认不应选中相框',
+        );
+        expect(
+          camera.uiCapabilities.enableFrame,
+          isFalse,
+          reason: '$camId: UI 不应开启相框选择',
         );
       }
     });
@@ -126,7 +127,10 @@ void main() {
 
     test('所有相框应只支持 ratio_1_1 和 ratio_3_4', () {
       final allowedRatios = {'ratio_1_1', 'ratio_3_4'};
-      final allFrameCameras = {...instantCameras, ...extendedFrameCameras};
+      final allFrameCameras = {
+        ...framelessInstantCameras,
+        ...extendedFrameCameras
+      };
 
       for (final camId in allFrameCameras) {
         final camera = cameras[camId];

@@ -148,10 +148,13 @@ class CameraPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAwa
     @Volatile private var lastRendererReady: Boolean = false
     // ── 用于 switchLens 等待新 renderer 就绪 ──
     @Volatile private var rendererReadyLatch: CountDownLatch? = null
-    // ── 内存拍摄缓存：takePhoto 内存模式拿到的字节，供 processWithGpu 直接使用 ──
-    @Volatile private var pendingJpegBytes: ByteArray? = null
-    @Volatile private var pendingRotationDegrees: Int = 0
-    @Volatile private var pendingIsFrontCamera: Boolean = false
+    // ── 内存拍摄缓存（按路径索引，支持快门立即解锁后的后台串行洗图）──
+    private data class PendingJpegEntry(
+        val bytes: ByteArray,
+        val rotationDegrees: Int,
+        val isFrontCamera: Boolean,
+    )
+    private val pendingJpegCache = java.util.concurrent.ConcurrentHashMap<String, PendingJpegEntry>()
     @Volatile private var mirrorFrontCameraEnabled: Boolean = true
     @Volatile private var mirrorBackCameraEnabled: Boolean = false
     // 当前镜头朝向（LENS_FACING_BACK / LENS_FACING_FRONT）
@@ -1074,10 +1077,15 @@ class CameraPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAwa
                             glRenderer?.let { renderer ->
                                 reapplyPresetToRenderer(renderer)
                             }
-                            // 缓存内存字节，供 processWithGpu 直接使用（跳过文件读取）
-                            pendingJpegBytes = jpegBytes
-                            pendingRotationDegrees = rotationDegrees
-                            pendingIsFrontCamera = isFront
+                            // 按路径缓存内存字节，避免连拍覆盖（上限 4 张防止内存堆积）
+                            if (pendingJpegCache.size >= 4) {
+                                pendingJpegCache.keys.firstOrNull()?.let { pendingJpegCache.remove(it) }
+                            }
+                            pendingJpegCache[cacheFile.absolutePath] = PendingJpegEntry(
+                                bytes = jpegBytes,
+                                rotationDegrees = rotationDegrees,
+                                isFrontCamera = isFront,
+                            )
                             sendEvent("onPhotoCaptured", mapOf("filePath" to cacheFile.absolutePath))
                             result.success(mapOf(
                                 "filePath" to cacheFile.absolutePath,
@@ -2678,14 +2686,13 @@ class CameraPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAwa
     // ── OpenGL ES Compute Pipeline ───────────────────────────────────────
 
     private fun handleProcessWithGpu(call: MethodCall, result: MethodChannel.Result) {
-        // 取出内存字节缓存（消费一次后清空，避免下次误用）
-        val memBytes = pendingJpegBytes
-        val memRotation = pendingRotationDegrees
-        val memIsFront = pendingIsFrontCamera
-        pendingJpegBytes = null
-
         bgExecutor.execute {
             val filePath = call.argument<String>("filePath")
+            // 按文件路径取出并移除对应缓存（消费一次即释放）
+            val pendingEntry = if (!filePath.isNullOrEmpty()) pendingJpegCache.remove(filePath) else null
+            val memBytes = pendingEntry?.bytes
+            val memRotation = pendingEntry?.rotationDegrees ?: 0
+            val memIsFront = pendingEntry?.isFrontCamera ?: false
             val params = call.argument<Map<String, Any>>("params")
             val maxDimension = call.argument<Int>("maxDimension") ?: 12000
             val jpegQuality = (call.argument<Int>("jpegQuality") ?: 88).coerceIn(60, 98)

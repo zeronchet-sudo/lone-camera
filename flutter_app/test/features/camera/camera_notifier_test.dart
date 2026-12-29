@@ -451,20 +451,24 @@ void main() {
   });
 
   group('相机切换时相框状态', () {
-    test('从 INST C 切到 D Classic 时，应恢复为该相机默认关闭的相框状态', () async {
+    test('inst_c 默认相框为 null，切到已手动开启相框的相机再切回应清空旧相框', () async {
       final c = makeContainer();
       addTearDown(c.dispose);
       final n = c.read(cameraAppProvider.notifier);
 
       await n.switchToCamera('inst_c');
-      expect(c.read(cameraAppProvider).activeFrameId, isNotNull);
+      expect(c.read(cameraAppProvider).activeFrameId, isNull);
 
       await n.switchToCamera('d_classic');
-      expect(c.read(cameraAppProvider).activeCameraId, 'd_classic');
+      n.selectFrame('instant_blue');
+      expect(c.read(cameraAppProvider).activeFrameId, isNotNull);
+
+      await n.switchToCamera('inst_c');
+      expect(c.read(cameraAppProvider).activeCameraId, 'inst_c');
       expect(
         c.read(cameraAppProvider).activeFrameId,
         isNull,
-        reason: 'D Classic 默认 frameId 为 null，不应沿用 INST C 的 instant_default',
+        reason: 'INST C 默认 frameId 为 null，不应沿用上一台相机的相框',
       );
     });
   });

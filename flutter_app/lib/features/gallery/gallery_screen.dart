@@ -1699,10 +1699,31 @@ class _PhotoDetailPageState extends State<PhotoDetailPage> {
               height: mq.padding.top,
               child: Container(color: Colors.black),
             ),
+            Positioned(
+              top: mq.padding.top + 10,
+              left: 14,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => Navigator.of(context).pop(),
+                child: Container(
+                  width: 38,
+                  height: 38,
+                  decoration: const BoxDecoration(
+                    color: Color(0x66000000),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.arrow_back_ios_new_rounded,
+                    color: Colors.white,
+                    size: 18,
+                  ),
+                ),
+              ),
+            ),
             if (_currentAssetIsLivePhoto)
               Positioned(
                 top: mq.padding.top + 14,
-                left: 16,
+                left: 64,
                 child: const _LiveBadge(),
               ),
             if (_currentAssetIsLivePhoto && !_isZoomed && !_isPlayingLiveVideo)

@@ -444,9 +444,10 @@ vec3 applyColorBias(vec3 c, float r, float g, float b) {
 vec3 applyDeviceCalibration(vec3 c, vec3 whiteScale, mat3 ccm, float gammaVal) {
     c = clamp(c * whiteScale, 0.0, 1.0);
     c = clamp(ccm * c, 0.0, 1.0);
-    if (abs(gammaVal - 1.0) > 0.0001) {
-        float invGamma = 1.0 / max(gammaVal, 0.001);
-        c = pow(clamp(c, 0.0, 1.0), vec3(invGamma));
+    // deviceGamma 为设备 sRGB 基准 Gamma（约 2.18~2.24），必须以 2.2 为基准做微调，避免二次 Gamma 编码导致全图发雾发白
+    if (abs(gammaVal - 2.2) > 0.0001 && gammaVal > 0.5) {
+        float gammaExp = clamp(2.2 / max(gammaVal, 0.001), 0.85, 1.15);
+        c = pow(clamp(c, 0.0, 1.0), vec3(gammaExp));
     }
     return clamp(c, 0.0, 1.0);
 }
